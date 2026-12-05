@@ -47,7 +47,7 @@ unconditionally start the complete container topology.
 
 ## Architecture and Technology (`hexagonal/jpa`: Hexagonal)
 
-- Java 25, Maven, Spring Boot 4.1.2, jfoundry 1.8.0-SNAPSHOT
+- Java 25, Maven, Spring Boot 4.1.2, jfoundry 1.9.0-SNAPSHOT
 - Expense approval service: Jakarta Persistence, PostgreSQL 17, Flyway
 - Payment processor simulator: MyBatis-Plus, PostgreSQL 17, Flyway
 - Kafka, Redis/Redisson, Testcontainers
@@ -124,15 +124,20 @@ not exceed `8,000.00 CNY`; larger payments return a deterministic failure result
 - Maven 3.9+; Maven 4.0.0-rc-7 is verified
 - Docker; container tests start two PostgreSQL instances, Kafka, and Redis
 
-The demo consumes `io.github.huahill:jfoundry-*` at `1.8.0-SNAPSHOT`. The root POM resolves that
-snapshot from Sonatype Central Snapshots, so a local jfoundry installation is not required.
+The demo targets `io.github.huahill:jfoundry-*` at `1.9.0-SNAPSHOT`. This migration uses a local
+jfoundry checkout for verification; it is not release-candidate acceptance or a stable-release claim.
+Architecture annotations use native `org.jmolecules.architecture.*` packages, with the matching
+jMolecules artifacts managed by the jfoundry BOM chain.
 
-To exercise an unpublished jfoundry checkout instead, install that checkout before building the demo:
+Install the local jfoundry checkout before building the demo:
 
 ```bash
 cd /Users/huangxiao/Workspace/mine/jfoundry
-mvn clean install -DskipTests
+./mvnw clean install -DskipTests
 ```
+
+For repeatable local-checkout verification after other dependencies are cached, use Maven's `-o`
+flag so a remote snapshot cannot replace the local installation.
 
 ## Tests and Acceptance
 

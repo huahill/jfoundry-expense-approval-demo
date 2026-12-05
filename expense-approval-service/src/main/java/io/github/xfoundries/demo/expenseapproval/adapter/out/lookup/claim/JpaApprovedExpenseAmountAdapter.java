@@ -7,7 +7,7 @@ import io.github.xfoundries.demo.expenseapproval.application.approval.port.out.A
 import io.github.xfoundries.demo.expenseapproval.domain.model.Money;
 import io.github.xfoundries.demo.expenseapproval.domain.model.UserId;
 import jakarta.persistence.EntityManager;
-import io.huahill.jfoundry.architecture.hexagonal.SecondaryAdapter;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import io.huahill.jfoundry.infrastructure.persistence.AbstractPersistenceAdapter;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
