@@ -8,7 +8,7 @@ import io.github.xfoundries.demo.expenseapproval.domain.model.ClaimState;
 import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaim;
 import io.github.xfoundries.demo.expenseapproval.domain.model.RejectionReason;
 import io.huahill.jfoundry.application.exception.InvalidArgumentException;
-import io.huahill.jfoundry.architecture.cqrs.CommandHandler;
+import org.jmolecules.architecture.cqrs.CommandHandler;
 
 @ApplicationService
 public class RejectExpenseClaimCommandHandler implements RejectExpenseClaimUseCase {

@@ -41,7 +41,7 @@ jfoundry-expense-approval-demo/
 
 ## 架构与技术（`main`：Hexagonal）
 
-- Java 25、Maven、Spring Boot 4.1.2、jfoundry 1.8.0-SNAPSHOT
+- Java 25、Maven、Spring Boot 4.1.2、jfoundry 1.9.0-SNAPSHOT
 - MyBatis-Plus、PostgreSQL 17、Flyway
 - Kafka、Redis/Redisson、Testcontainers
 - JUnit 5、ArchUnit、Awaitility
@@ -109,15 +109,18 @@ HTTP 命令
 - Maven 3.9+；已用 Maven 4.0.0-rc-7 验证
 - Docker 可用；容器测试会启动两个 PostgreSQL、Kafka 和 Redis
 
-Demo 使用 `io.github.huahill:jfoundry-*` 的 `1.8.0-SNAPSHOT`。根 POM 从 Sonatype Central Snapshots
-解析该快照，因此不需要预先在本地安装 jfoundry。
+示例以 `io.github.huahill:jfoundry-*` 的 `1.9.0-SNAPSHOT` 为目标，本次迁移使用本地 jfoundry
+检出验证，不代表候选版本验收或正式版发布。架构注解统一使用 `org.jmolecules.architecture.*`
+原生包，对应 jMolecules 制品的版本由 jfoundry 的 BOM 依赖链管理。
 
-如果要验证尚未发布的 jfoundry 检出，先安装该检出再构建 Demo：
+构建示例前，先安装本地 jfoundry 检出：
 
 ```bash
 cd /Users/huangxiao/Workspace/mine/jfoundry
-mvn clean install -DskipTests
+./mvnw clean install -DskipTests
 ```
+
+其他依赖已缓存后，本地检出的重复验证应加 Maven 的 `-o` 参数，避免远端快照替换本地安装。
 
 ## 测试与验收
 
@@ -145,6 +148,30 @@ mvn clean verify -Pe2e
 
 Demo 不重复 jfoundry 已覆盖的 dispatcher 重试、恢复、清理和并发 claim 细节；这里验证的是
 框架能力能否在真实业务边界上正确组合。
+
+### 原生镜像验收
+
+普通的 `-Pe2e` 命令运行 JVM 测试；其中的原生镜像测试仅在两个原生可执行文件都存在时启用。
+使用以下带检查的入口构建两个应用，再共同验证 JVM 和原生场景：
+
+```bash
+scripts/native-acceptance.sh -o
+```
+
+需要包含 `native-image` 的 GraalVM 25、平台 C 编译工具链和 Docker。使用 `-o` 时，Maven 依赖
+需已缓存。脚本检查两个可执行文件，并要求原生测试报告确实执行了测试且没有跳过；缺少镜像或
+跳过原生测试都会让命令失败。
+
+两个镜像已从当前检出构建完成时，可仅运行验证阶段：
+
+```bash
+scripts/native-acceptance.sh --test-only -o
+```
+
+原生构建启用了 Flyway 启动所需的 HTTPS URL 协议支持。
+
+编译和验证之间应保留构建产物，`clean` 会删除原生可执行文件。本地快照的原生验证仍与已发布、
+不可变候选版本的正式验收分开。
 
 ## 本地运行
 

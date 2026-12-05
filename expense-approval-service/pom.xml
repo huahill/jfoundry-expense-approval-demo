@@ -27,12 +27,12 @@
             <artifactId>jfoundry-domain</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.github.huahill</groupId>
-            <artifactId>jfoundry-hexagonal</artifactId>
+            <groupId>org.jmolecules</groupId>
+            <artifactId>jmolecules-hexagonal-architecture</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.github.huahill</groupId>
-            <artifactId>jfoundry-cqrs</artifactId>
+            <groupId>org.jmolecules</groupId>
+            <artifactId>jmolecules-cqrs-architecture</artifactId>
         </dependency>
         <dependency>
             <groupId>io.github.huahill</groupId>

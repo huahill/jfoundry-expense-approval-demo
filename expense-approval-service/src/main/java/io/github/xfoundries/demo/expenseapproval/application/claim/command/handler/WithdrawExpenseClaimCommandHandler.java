@@ -5,7 +5,7 @@ import io.github.xfoundries.demo.expenseapproval.application.identity.ApprovalRo
 import io.github.xfoundries.demo.expenseapproval.application.claim.command.WithdrawExpenseClaimCommand;
 import io.github.xfoundries.demo.expenseapproval.application.claim.command.port.in.WithdrawExpenseClaimUseCase;
 import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaim;
-import io.huahill.jfoundry.architecture.cqrs.CommandHandler;
+import org.jmolecules.architecture.cqrs.CommandHandler;
 
 @ApplicationService
 public class WithdrawExpenseClaimCommandHandler implements WithdrawExpenseClaimUseCase {
