@@ -149,6 +149,30 @@ mvn clean verify -Pe2e
 Demo 不重复 jfoundry 已覆盖的 dispatcher 重试、恢复、清理和并发 claim 细节；这里验证的是
 框架能力能否在真实业务边界上正确组合。
 
+### 原生镜像验收
+
+普通的 `-Pe2e` 命令运行 JVM 测试；其中的原生镜像测试仅在两个原生可执行文件都存在时启用。
+使用以下带检查的入口构建两个应用，再共同验证 JVM 和原生场景：
+
+```bash
+scripts/native-acceptance.sh -o
+```
+
+需要包含 `native-image` 的 GraalVM 25、平台 C 编译工具链和 Docker。使用 `-o` 时，Maven 依赖
+需已缓存。脚本检查两个可执行文件，并要求原生测试报告确实执行了测试且没有跳过；缺少镜像或
+跳过原生测试都会让命令失败。
+
+两个镜像已从当前检出构建完成时，可仅运行验证阶段：
+
+```bash
+scripts/native-acceptance.sh --test-only -o
+```
+
+原生构建启用了 Flyway 启动所需的 HTTPS URL 协议支持。
+
+编译和验证之间应保留构建产物，`clean` 会删除原生可执行文件。本地快照的原生验证仍与已发布、
+不可变候选版本的正式验收分开。
+
 ## 本地运行
 
 本地运行需要预先准备：
