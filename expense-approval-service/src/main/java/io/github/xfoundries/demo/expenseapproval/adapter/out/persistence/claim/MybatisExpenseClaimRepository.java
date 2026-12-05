@@ -13,7 +13,7 @@ import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseItemId;
 import io.github.xfoundries.demo.expenseapproval.domain.model.Money;
 import io.github.xfoundries.demo.expenseapproval.domain.model.UserId;
 import io.github.xfoundries.demo.expenseapproval.domain.repository.ExpenseClaimRepository;
-import io.huahill.jfoundry.architecture.hexagonal.SecondaryAdapter;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import io.huahill.jfoundry.infrastructure.persistence.mybatis.MybatisPlusAggregateRepository;
 import org.springframework.stereotype.Repository;
 

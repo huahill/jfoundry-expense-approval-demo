@@ -1,3 +1,3 @@
-@io.huahill.jfoundry.architecture.hexagonal.Application
+@org.jmolecules.architecture.hexagonal.Application
 package io.github.xfoundries.demo.expenseapproval.application;
 

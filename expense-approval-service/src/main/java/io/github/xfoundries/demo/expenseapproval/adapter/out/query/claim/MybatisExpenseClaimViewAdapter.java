@@ -28,7 +28,7 @@ import io.github.xfoundries.demo.expenseapproval.adapter.out.persistence.claim.E
 import io.github.xfoundries.demo.expenseapproval.adapter.out.persistence.claim.ExpenseClaimMapper;
 import io.github.xfoundries.demo.expenseapproval.adapter.out.persistence.claim.ExpenseItemData;
 import io.github.xfoundries.demo.expenseapproval.adapter.out.persistence.claim.ExpenseItemMapper;
-import io.huahill.jfoundry.architecture.hexagonal.SecondaryAdapter;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import io.huahill.jfoundry.infrastructure.persistence.AbstractPersistenceAdapter;
 import org.springframework.stereotype.Repository;
 

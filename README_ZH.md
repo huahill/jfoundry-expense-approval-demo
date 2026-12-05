@@ -41,7 +41,7 @@ jfoundry-expense-approval-demo/
 
 ## 架构与技术（`main`：Hexagonal）
 
-- Java 25、Maven、Spring Boot 4.1.2、jfoundry 1.8.0-SNAPSHOT
+- Java 25、Maven、Spring Boot 4.1.2、jfoundry 1.9.0-SNAPSHOT
 - MyBatis-Plus、PostgreSQL 17、Flyway
 - Kafka、Redis/Redisson、Testcontainers
 - JUnit 5、ArchUnit、Awaitility
@@ -109,15 +109,18 @@ HTTP 命令
 - Maven 3.9+；已用 Maven 4.0.0-rc-7 验证
 - Docker 可用；容器测试会启动两个 PostgreSQL、Kafka 和 Redis
 
-Demo 使用 `io.github.huahill:jfoundry-*` 的 `1.8.0-SNAPSHOT`。根 POM 从 Sonatype Central Snapshots
-解析该快照，因此不需要预先在本地安装 jfoundry。
+示例以 `io.github.huahill:jfoundry-*` 的 `1.9.0-SNAPSHOT` 为目标，本次迁移使用本地 jfoundry
+检出验证，不代表候选版本验收或正式版发布。架构注解统一使用 `org.jmolecules.architecture.*`
+原生包，对应 jMolecules 制品的版本由 jfoundry 的 BOM 依赖链管理。
 
-如果要验证尚未发布的 jfoundry 检出，先安装该检出再构建 Demo：
+构建示例前，先安装本地 jfoundry 检出：
 
 ```bash
 cd /Users/huangxiao/Workspace/mine/jfoundry
-mvn clean install -DskipTests
+./mvnw clean install -DskipTests
 ```
+
+其他依赖已缓存后，本地检出的重复验证应加 Maven 的 `-o` 参数，避免远端快照替换本地安装。
 
 ## 测试与验收
 
