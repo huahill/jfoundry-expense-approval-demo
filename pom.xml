@@ -126,6 +126,11 @@
                 <groupId>org.graalvm.buildtools</groupId>
                 <artifactId>native-maven-plugin</artifactId>
                 <version>${native-build-tools.version}</version>
+                <configuration>
+                    <buildArgs>
+                        <buildArg>--enable-url-protocols=https</buildArg>
+                    </buildArgs>
+                </configuration>
                 <dependencies>
                     <dependency>
                         <groupId>org.apache.maven.shared</groupId>

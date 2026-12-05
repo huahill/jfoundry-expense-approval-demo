@@ -168,6 +168,32 @@ and two Spring Boot application contexts. It verifies five real scenarios:
 The demo does not repeat jfoundry's dispatcher retry, recovery, cleanup, and concurrent-claim tests.
 It verifies that those framework capabilities compose correctly at real business boundaries.
 
+### Native Image Acceptance
+
+The regular `-Pe2e` run executes the JVM suite; its Native suite is conditional on both native
+executables being present. Run the guarded Native path to build both applications and verify the
+JVM and Native scenarios together:
+
+```bash
+scripts/native-acceptance.sh -o
+```
+
+This requires GraalVM 25 with `native-image`, the platform C toolchain, Docker, and cached Maven
+dependencies when using `-o`. The script checks both executables and requires the Native test report
+to contain executed tests with no skips. Missing images or skipped Native tests fail the command.
+
+When both images have already been built from this checkout, run only the verification phase:
+
+```bash
+scripts/native-acceptance.sh --test-only -o
+```
+
+The native build enables HTTPS URL support required by Flyway during startup.
+
+Preserve build outputs between compilation and verification: `clean` removes the native executables.
+Native verification against a local snapshot remains separate from acceptance of a published,
+immutable release candidate.
+
 ## Local Run
 
 Local execution expects the following services:
