@@ -9,7 +9,7 @@ import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaim;
 import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseItem;
 import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseItemId;
 import io.github.xfoundries.demo.expenseapproval.domain.model.Money;
-import io.huahill.jfoundry.architecture.cqrs.CommandHandler;
+import org.jmolecules.architecture.cqrs.CommandHandler;
 
 @ApplicationService
 public class AddExpenseItemCommandHandler implements AddExpenseItemUseCase {

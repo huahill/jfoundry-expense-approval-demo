@@ -9,7 +9,7 @@ import io.github.xfoundries.demo.expenseapproval.application.claim.query.view.Cl
 import io.github.xfoundries.demo.expenseapproval.domain.model.ClaimState;
 import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.github.xfoundries.demo.expenseapproval.domain.model.UserId;
-import io.huahill.jfoundry.architecture.hexagonal.SecondaryPort;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 @SecondaryPort
 public interface ExpenseClaimViewPort {

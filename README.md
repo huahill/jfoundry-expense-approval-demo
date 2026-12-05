@@ -47,7 +47,7 @@ unconditionally start the complete container topology.
 
 ## Architecture and Technology (`hexagonal/jpa`: Hexagonal)
 
-- Java 25, Maven, Spring Boot 4.1.2, jfoundry 1.8.0-SNAPSHOT
+- Java 25, Maven, Spring Boot 4.1.2, jfoundry 1.9.0-SNAPSHOT
 - Expense approval service: Jakarta Persistence, PostgreSQL 17, Flyway
 - Payment processor simulator: MyBatis-Plus, PostgreSQL 17, Flyway
 - Kafka, Redis/Redisson, Testcontainers
@@ -124,15 +124,20 @@ not exceed `8,000.00 CNY`; larger payments return a deterministic failure result
 - Maven 3.9+; Maven 4.0.0-rc-7 is verified
 - Docker; container tests start two PostgreSQL instances, Kafka, and Redis
 
-The demo consumes `io.github.huahill:jfoundry-*` at `1.8.0-SNAPSHOT`. The root POM resolves that
-snapshot from Sonatype Central Snapshots, so a local jfoundry installation is not required.
+The demo targets `io.github.huahill:jfoundry-*` at `1.9.0-SNAPSHOT`. This migration uses a local
+jfoundry checkout for verification; it is not release-candidate acceptance or a stable-release claim.
+Architecture annotations use native `org.jmolecules.architecture.*` packages, with the matching
+jMolecules artifacts managed by the jfoundry BOM chain.
 
-To exercise an unpublished jfoundry checkout instead, install that checkout before building the demo:
+Install the local jfoundry checkout before building the demo:
 
 ```bash
 cd /Users/huangxiao/Workspace/mine/jfoundry
-mvn clean install -DskipTests
+./mvnw clean install -DskipTests
 ```
+
+For repeatable local-checkout verification after other dependencies are cached, use Maven's `-o`
+flag so a remote snapshot cannot replace the local installation.
 
 ## Tests and Acceptance
 
@@ -162,6 +167,32 @@ and two Spring Boot application contexts. It verifies five real scenarios:
 
 The demo does not repeat jfoundry's dispatcher retry, recovery, cleanup, and concurrent-claim tests.
 It verifies that those framework capabilities compose correctly at real business boundaries.
+
+### Native Image Acceptance
+
+The regular `-Pe2e` run executes the JVM suite; its Native suite is conditional on both native
+executables being present. Run the guarded Native path to build both applications and verify the
+JVM and Native scenarios together:
+
+```bash
+scripts/native-acceptance.sh -o
+```
+
+This requires GraalVM 25 with `native-image`, the platform C toolchain, Docker, and cached Maven
+dependencies when using `-o`. The script checks both executables and requires the Native test report
+to contain executed tests with no skips. Missing images or skipped Native tests fail the command.
+
+When both images have already been built from this checkout, run only the verification phase:
+
+```bash
+scripts/native-acceptance.sh --test-only -o
+```
+
+The native build enables HTTPS URL support required by Flyway during startup.
+
+Preserve build outputs between compilation and verification: `clean` removes the native executables.
+Native verification against a local snapshot remains separate from acceptance of a published,
+immutable release candidate.
 
 ## Local Run
 

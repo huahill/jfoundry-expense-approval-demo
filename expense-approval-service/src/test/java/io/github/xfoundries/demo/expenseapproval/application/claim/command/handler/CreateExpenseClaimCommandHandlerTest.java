@@ -16,8 +16,8 @@ import io.github.xfoundries.demo.expenseapproval.domain.repository.ExpenseClaimR
 import io.huahill.jfoundry.application.transaction.TransactionCallback;
 import io.huahill.jfoundry.application.transaction.TransactionOptions;
 import io.huahill.jfoundry.application.transaction.TransactionRunner;
-import io.huahill.jfoundry.architecture.cqrs.Command;
-import io.huahill.jfoundry.architecture.cqrs.CommandHandler;
+import org.jmolecules.architecture.cqrs.Command;
+import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
