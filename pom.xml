@@ -29,7 +29,7 @@
         <java.version>25</java.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <jfoundry.version>1.8.0-SNAPSHOT</jfoundry.version>
+        <jfoundry.version>1.9.0-SNAPSHOT</jfoundry.version>
         <spring-boot.version>4.1.2</spring-boot.version>
         <springdoc.version>3.0.3</springdoc.version>
         <native-build-tools.version>1.1.6</native-build-tools.version>
@@ -126,6 +126,11 @@
                 <groupId>org.graalvm.buildtools</groupId>
                 <artifactId>native-maven-plugin</artifactId>
                 <version>${native-build-tools.version}</version>
+                <configuration>
+                    <buildArgs>
+                        <buildArg>--enable-url-protocols=https</buildArg>
+                    </buildArgs>
+                </configuration>
                 <dependencies>
                     <dependency>
                         <groupId>org.apache.maven.shared</groupId>

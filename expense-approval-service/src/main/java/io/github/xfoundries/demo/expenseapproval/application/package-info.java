@@ -1,2 +1,2 @@
-@io.huahill.jfoundry.architecture.onion.simplified.ApplicationRing
+@org.jmolecules.architecture.onion.simplified.ApplicationRing
 package io.github.xfoundries.demo.expenseapproval.application;
