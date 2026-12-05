@@ -4,7 +4,7 @@ import io.huahill.jfoundry.application.ApplicationService;
 
 import io.github.xfoundries.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByManagerCommand;
 import io.github.xfoundries.demo.expenseapproval.application.approval.FinalApprovalCoordinator;
-import io.huahill.jfoundry.architecture.cqrs.CommandHandler;
+import org.jmolecules.architecture.cqrs.CommandHandler;
 
 @ApplicationService
 public class ApproveExpenseClaimByManagerCommandHandler {

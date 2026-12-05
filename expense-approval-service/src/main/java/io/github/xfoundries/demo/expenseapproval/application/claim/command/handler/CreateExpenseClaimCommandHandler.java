@@ -12,7 +12,7 @@ import io.github.xfoundries.demo.expenseapproval.domain.repository.ExpenseClaimR
 import io.huahill.jfoundry.application.exception.ExternalAccessException;
 import io.huahill.jfoundry.application.exception.InvalidArgumentException;
 import io.huahill.jfoundry.application.transaction.TransactionRunner;
-import io.huahill.jfoundry.architecture.cqrs.CommandHandler;
+import org.jmolecules.architecture.cqrs.CommandHandler;
 
 @ApplicationService
 public class CreateExpenseClaimCommandHandler {
