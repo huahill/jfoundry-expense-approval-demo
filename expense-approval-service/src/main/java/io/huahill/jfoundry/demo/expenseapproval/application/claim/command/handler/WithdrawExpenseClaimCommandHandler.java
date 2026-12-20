@@ -1,0 +1,29 @@
+package io.huahill.jfoundry.demo.expenseapproval.application.claim.command.handler;
+
+import io.huahill.jfoundry.application.ApplicationService;
+
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.WithdrawExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaim;
+import org.jmolecules.architecture.cqrs.CommandHandler;
+
+@ApplicationService
+public class WithdrawExpenseClaimCommandHandler {
+
+    private final ExpenseClaimCommandSupport support;
+
+    public WithdrawExpenseClaimCommandHandler(ExpenseClaimCommandSupport support) {
+        this.support = support;
+    }
+
+    @CommandHandler
+    public void withdraw(WithdrawExpenseClaimCommand command) {
+        support.inTransaction(() -> {
+            support.requireRole(command.actor(), ApprovalRole.EMPLOYEE);
+            ExpenseClaim claim = support.load(command.claimId());
+            claim.withdraw(command.actor().userId(), support.now());
+            support.save(claim);
+            return null;
+        });
+    }
+}

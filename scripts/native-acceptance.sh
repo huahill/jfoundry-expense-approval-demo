@@ -22,7 +22,7 @@ for application in expense-approval-service payment-processor-simulator; do
   fi
 done
 
-NATIVE_REPORT="$PROJECT_ROOT/end-to-end-tests/target/surefire-reports/TEST-io.github.xfoundries.demo.e2e.NativeExpenseApprovalMessagingEndToEndTest.xml"
+NATIVE_REPORT="$PROJECT_ROOT/end-to-end-tests/target/surefire-reports/TEST-io.huahill.jfoundry.demo.e2e.NativeExpenseApprovalMessagingEndToEndTest.xml"
 rm -f "$NATIVE_REPORT"
 "$MAVEN_BIN" "$@" -Pe2e verify
 
