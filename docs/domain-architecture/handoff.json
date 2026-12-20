@@ -1,0 +1,231 @@
+{
+  "contract_version": "1.1",
+  "lineage_id": "da-lineage-expense-approval-demo-onion-mybatis-plus",
+  "handoff_id": "da-handoff-expense-approval-demo-onion-mybatis-plus-r1",
+  "revision": 1,
+  "kind": "final",
+  "parent_handoff_id": null,
+  "status": "active",
+  "request": {
+    "outcome": "Record the domain, architecture and jFoundry decisions of the expense approval demo on branch onion/mybatis-plus so that later changes start from them.",
+    "process_companion": null
+  },
+  "scope": {
+    "decision_scope": "bounded-context",
+    "modeling_depth": "both",
+    "increment_id": null,
+    "non_goals": [
+      "The payment processor itself; the simulator only stands in for it.",
+      "An administration user interface.",
+      "Event Sourcing."
+    ]
+  },
+  "producer": {
+    "skill": "domain-architecture-workflow",
+    "plugin_version": "0.13.1",
+    "generated_at": "2026-12-21T01:19:51+08:00"
+  },
+  "phases": [
+    {
+      "phase": "domain-modeling",
+      "status": "completed",
+      "result_ref": "domain-modeling-result",
+      "affects": [
+        "architecture-guidance",
+        "jfoundry-implementation-guidance"
+      ]
+    },
+    {
+      "phase": "architecture-guidance",
+      "status": "completed",
+      "result_ref": "architecture-guidance-result",
+      "affects": [
+        "jfoundry-implementation-guidance",
+        "planning"
+      ]
+    },
+    {
+      "phase": "jfoundry-implementation-guidance",
+      "applicability": "applicable",
+      "status": "completed",
+      "result_ref": "jfoundry-implementation-guidance-result",
+      "affects": [
+        "planning"
+      ]
+    },
+    {
+      "phase": "vadmin-implementation-guidance",
+      "applicability": "not-applicable",
+      "status": "not-applicable",
+      "result_ref": null,
+      "reason": "The demo has no administration user interface and does not use VAdmin.",
+      "affects": []
+    }
+  ],
+  "decisions": {
+    "confirmed": [
+      {
+        "decision_ref": "style",
+        "statement": "Onion Simple with native jMolecules annotations; one architectural unit `expenseapproval`.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "README.md",
+          "docs/domain-architecture/03-architecture-guidance.md#selected-style"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      },
+      {
+        "decision_ref": "unit-exposure",
+        "statement": "outside code may name the unit's application ring only.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "docs/domain-architecture/03-architecture-guidance.md#dependency-direction",
+          "expense-approval-service/src/main/java/io/huahill/jfoundry/demo/expenseapproval/package-info.java"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      },
+      {
+        "decision_ref": "composition-root",
+        "statement": "The composition root lives outside the unit in `io.huahill.jfoundry.demo.boot`; it is excluded from the unit boundary check only.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "docs/domain-architecture/03-architecture-guidance.md#durable-decisions"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      },
+      {
+        "decision_ref": "runtime-neutrality",
+        "statement": "The application core does not depend on Spring, Jakarta, MyBatis-Plus, Quarkus or Helidon types; a project rule enforces it.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "docs/domain-architecture/03-architecture-guidance.md#validation-rules"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      },
+      {
+        "decision_ref": "production-scope",
+        "statement": "Architecture rules analyze production classes only; fixtures and AOT-generated class files are excluded.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "docs/domain-architecture/03-architecture-guidance.md#responsibility-boundaries"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      },
+      {
+        "decision_ref": "persistence",
+        "statement": "Aggregate persistence uses MyBatis-Plus behind the domain repository.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "docs/domain-architecture/04-jfoundry-implementation-guidance.md"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      },
+      {
+        "decision_ref": "messaging",
+        "statement": "Outbox carries integration events, Inbox deduplicates payment results, and the reimbursement runs on the jFoundry workflow engine behind application contracts.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "README.md",
+          "docs/domain-architecture/04-jfoundry-implementation-guidance.md"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      },
+      {
+        "decision_ref": "claim-lifecycle",
+        "statement": "The claim lifecycle is one transition table; final approval is the claim's last change and starts the reimbursement.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "docs/domain-architecture/01-domain-modeling.md"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      }
+    ],
+    "accepted_assumptions": [],
+    "constraints": [
+      "The application core uses jFoundry's runtime-neutral contracts only.",
+      "Code outside the business unit names its exposed contract only; the composition root is the one exception and is excluded from the unit boundary check only.",
+      "Kafka carries versioned integration events, never internal domain events.",
+      "Architecture rules analyze production classes only, and every project rule keeps a failing counterexample in the test tree."
+    ]
+  },
+  "blockers": [],
+  "open_questions": [
+    "Declare each ring on every package, or on the types, so that the ring role rules see the production code?",
+    "The adapter placement rules have no counterexample fixtures yet.",
+    "Whether a withdrawn claim may return to DRAFT is not stated; the transition table says no."
+  ],
+  "artifacts": [
+    {
+      "artifact_id": "domain-modeling-result",
+      "phase": "domain-modeling",
+      "kind": "result",
+      "path": "docs/domain-architecture/01-domain-modeling.md",
+      "content_digest": "sha256:cb553c856240a32ba6c7ca9d9e6887bdab36df09ca551d8ab58f9540ea3d075e",
+      "status": "active",
+      "classification": "public",
+      "redaction_required": false
+    },
+    {
+      "artifact_id": "architecture-guidance-result",
+      "phase": "architecture-guidance",
+      "kind": "result",
+      "path": "docs/domain-architecture/03-architecture-guidance.md",
+      "content_digest": "sha256:60de0a8d095d002f918a711ab4b8059aa0b9d3decdc79cf69943f815ee70cbeb",
+      "status": "active",
+      "classification": "public",
+      "redaction_required": false
+    },
+    {
+      "artifact_id": "jfoundry-implementation-guidance-result",
+      "phase": "jfoundry-implementation-guidance",
+      "kind": "result",
+      "path": "docs/domain-architecture/04-jfoundry-implementation-guidance.md",
+      "content_digest": "sha256:656178b51a4b0d7534157962a1b20c720084ee65de4a84f39661cd68a451580a",
+      "status": "active",
+      "classification": "public",
+      "redaction_required": false
+    }
+  ],
+  "presentation": {
+    "mode": "full",
+    "summary_artifact_id": null,
+    "full_artifact_refs": [
+      "domain-modeling-result",
+      "architecture-guidance-result",
+      "jfoundry-implementation-guidance-result"
+    ],
+    "redaction_policy": "none"
+  },
+  "planning_readiness": {
+    "status": "ready",
+    "consumed_increment": null,
+    "dependent_blockers": [],
+    "next_owner": "user",
+    "recommended_next_step": "The demo is implemented and verified. Pick an open question from docs/domain-architecture/03-architecture-guidance.md, or a new requirement, and plan it from these records."
+  },
+  "invalidation": []
+}

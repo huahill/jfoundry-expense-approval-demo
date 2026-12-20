@@ -1,4 +1,4 @@
-package io.huahill.jfoundry.demo.expenseapproval.boot.config;
+package io.huahill.jfoundry.demo.boot.config;
 
 import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;

@@ -19,7 +19,7 @@ import io.huahill.jfoundry.demo.expenseapproval.domain.model.Money;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.UserId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.repository.ExpenseClaimRepository;
 import io.huahill.jfoundry.application.exception.ConflictException;
-import io.huahill.jfoundry.demo.expenseapproval.boot.ExpenseApprovalApplication;
+import io.huahill.jfoundry.demo.boot.ExpenseApprovalApplication;
 import io.huahill.jfoundry.demo.expenseapproval.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.Test;
 import io.huahill.jfoundry.demo.expenseapproval.support.ApplicationBoundaryTestConfiguration;

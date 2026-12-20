@@ -7,7 +7,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-import io.huahill.jfoundry.demo.expenseapproval.boot.ExpenseApprovalApplication;
+import io.huahill.jfoundry.demo.boot.ExpenseApprovalApplication;
 import io.huahill.jfoundry.demo.expenseapproval.support.PostgreSqlIntegrationTest;
 import io.huahill.jfoundry.application.lock.DistributedLockUnavailableException;
 import io.huahill.jfoundry.application.lock.LockExecutor;

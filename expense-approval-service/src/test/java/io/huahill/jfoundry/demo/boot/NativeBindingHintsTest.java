@@ -1,4 +1,4 @@
-package io.huahill.jfoundry.demo.expenseapproval.boot;
+package io.huahill.jfoundry.demo.boot;
 
 import io.huahill.jfoundry.demo.contracts.EventEnvelope;
 import io.huahill.jfoundry.demo.contracts.ExpenseClaimApprovedV1;
@@ -6,7 +6,7 @@ import io.huahill.jfoundry.demo.contracts.ReimbursementPaidV1;
 import io.huahill.jfoundry.demo.contracts.ReimbursementPaymentFailedV1;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ExpenseClaimQueryService;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ExpenseClaimViewReader;
-import io.huahill.jfoundry.demo.expenseapproval.boot.config.ApplicationConfiguration;
+import io.huahill.jfoundry.demo.boot.config.ApplicationConfiguration;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;

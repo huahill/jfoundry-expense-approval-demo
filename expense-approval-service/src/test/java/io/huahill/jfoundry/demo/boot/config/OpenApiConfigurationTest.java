@@ -1,4 +1,4 @@
-package io.huahill.jfoundry.demo.expenseapproval.boot.config;
+package io.huahill.jfoundry.demo.boot.config;
 
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import org.junit.jupiter.api.Test;

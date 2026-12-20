@@ -15,7 +15,7 @@ import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ClaimVie
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ClaimViews.PageResult;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ClaimViews.PaymentDisplayStatus;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ExpenseClaimViewReader;
-import io.huahill.jfoundry.demo.expenseapproval.boot.ExpenseApprovalApplication;
+import io.huahill.jfoundry.demo.boot.ExpenseApprovalApplication;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseCategory;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaim;

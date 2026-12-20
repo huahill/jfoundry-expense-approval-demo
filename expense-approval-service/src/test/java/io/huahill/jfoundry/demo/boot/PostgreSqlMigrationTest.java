@@ -1,4 +1,4 @@
-package io.huahill.jfoundry.demo.expenseapproval.boot;
+package io.huahill.jfoundry.demo.boot;
 
 import org.flywaydb.core.Flyway;
 import io.huahill.jfoundry.demo.expenseapproval.support.PostgreSqlIntegrationTest;

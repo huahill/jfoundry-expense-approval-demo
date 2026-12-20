@@ -12,7 +12,7 @@ import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ClaimVie
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ClaimViews.PageResult;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ExpenseClaimQueries;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ClaimAccessDeniedException;
-import io.huahill.jfoundry.demo.expenseapproval.boot.ExpenseApprovalApplication;
+import io.huahill.jfoundry.demo.boot.ExpenseApprovalApplication;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.support.PostgreSqlIntegrationTest;

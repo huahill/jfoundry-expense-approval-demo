@@ -34,7 +34,9 @@ jfoundry-expense-approval-demo/
 ├── integration-contracts/          # 版本化的跨进程消息契约，不共享领域模型
 ├── expense-approval-service/       # DDD + Onion Simple 的费用审批服务
 ├── payment-processor-simulator/    # 业务简单的外部支付系统模拟器
-└── end-to-end-tests/               # 两个应用及真实中间件的完整链路测试
+├── end-to-end-tests/               # 两个应用及真实中间件的完整链路测试
+├── AGENTS.md                       # 给编码代理使用的仓库说明
+└── docs/domain-architecture/       # 领域与架构决策、规则及其反例
 ```
 
 根项目是 Maven 聚合工程。普通构建包含前三个模块；`end-to-end-tests` 只在 `e2e` profile
@@ -55,12 +57,17 @@ jfoundry-expense-approval-demo/
 费用服务通过包和 jfoundry 注解表达 Onion Ring：
 
 ```text
-expenseapproval
+expenseapproval        @Onion(exposes = APPLICATION)：唯一的架构单元
 ├── domain              @DomainRing：领域模型与聚合 Repository 契约
 ├── application         @ApplicationRing：报销单、审批、支付、报销付款与身份能力
-├── infrastructure      @InfrastructureRing：Web、消息、持久化、查询与工作流实现
-└── boot                组合根与运行时装配，不属于业务 Ring
+└── infrastructure      @InfrastructureRing：Web、消息、持久化、查询与工作流实现
+
+boot                   组合根与运行时装配；位于单元之外，不属于业务 Ring
 ```
+
+`expenseapproval` 是一个 jMolecules 架构单元：单元之外的代码只能引用它的 application Ring。
+组合根 `io.huahill.jfoundry.demo.boot` 位于单元之外，负责装配 infrastructure 与应用服务，
+只在单元边界检查中被排除；单元内的任何代码都不得依赖它。
 
 依赖从 infrastructure 经 application 指向 domain。CQRS、Repository、Outbox、Inbox 和分布式锁
 继续承担独立于所选主架构风格的各自职责。
@@ -197,6 +204,11 @@ PostgreSQL 模板，由 `V3__workflow_and_reimbursement.sql` 安装。
 `jfoundry-test-support`。报销单查询使用 `PaginationInnerInterceptor` 分页，因此
 `expense-approval-service` 显式声明 `mybatis-plus-jsqlparser`：jfoundry 的 Outbox 与 Inbox
 存储改为直接使用 JDBC，启动器不再传递分页插件。
+
+`OnionSimpleArchitectureTest` 只分析生产代码。它把 jfoundry 的守卫规则与带单元意识的
+Onion Simple 规则组合起来，并加入两条各带 `…Fixture` 反例的项目规则：应用核心保持运行时中立
+（`application` 与 `domain` 中不得出现 Spring、Jakarta、MyBatis-Plus、Quarkus、Helidon 类型），
+单元不得依赖组合根。这些决策记录在 `AGENTS.md` 与 `docs/domain-architecture/` 中。
 
 构建示例前，先安装本地 jfoundry 检出：
 

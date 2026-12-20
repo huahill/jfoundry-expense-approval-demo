@@ -37,7 +37,9 @@ jfoundry-expense-approval-demo/
 ├── integration-contracts/          # Versioned cross-process contracts; no shared domain model
 ├── expense-approval-service/       # Expense approval service using DDD and Onion Simple Architecture
 ├── payment-processor-simulator/    # External payment simulator with deliberately simple business logic
-└── end-to-end-tests/               # Complete path through both applications and real middleware
+├── end-to-end-tests/               # Complete path through both applications and real middleware
+├── AGENTS.md                       # Repository guide for coding agents
+└── docs/domain-architecture/       # Domain and architecture decisions, rules and counterexamples
 ```
 
 The root project is a Maven aggregator. Regular builds include the first three modules.
@@ -61,12 +63,18 @@ unconditionally start the complete container topology.
 The expense service expresses Onion rings through packages and jfoundry annotations:
 
 ```text
-expenseapproval
+expenseapproval        @Onion(exposes = APPLICATION): the one architectural unit
 ├── domain              @DomainRing: model and aggregate Repository contract
 ├── application         @ApplicationRing: claim, approval, payment, and identity capabilities
-├── infrastructure      @InfrastructureRing: web, messaging, persistence, and query implementations
-└── boot                composition root and runtime wiring; not a business ring
+└── infrastructure      @InfrastructureRing: web, messaging, persistence, and query implementations
+
+boot                   composition root and runtime wiring; outside the unit, not a business ring
 ```
+
+`expenseapproval` is one jMolecules architectural unit: code outside the unit may name only its
+application ring. The composition root, `io.huahill.jfoundry.demo.boot`, sits outside the unit. It
+wires the infrastructure and the application services and is excluded from the unit boundary check
+only; nothing in the unit may depend on it.
 
 Dependencies point inward from infrastructure to application to domain. CQRS, Repository, Outbox,
 Inbox, and distributed locking retain responsibilities independent of the selected primary
@@ -223,6 +231,12 @@ jMolecules artifacts managed by the jfoundry BOM chain; the architecture rules c
 `jfoundry-test-support`. The claim query pages through `PaginationInnerInterceptor`, so
 `expense-approval-service` declares `mybatis-plus-jsqlparser` explicitly: the jfoundry starters no
 longer bring the pagination plugin, because their Outbox and Inbox stores use JDBC directly.
+
+`OnionSimpleArchitectureTest` analyzes production classes only. It combines jFoundry's guards with
+the unit-aware Onion Simple rules and adds two project rules, each with a `…Fixture`
+counterexample: the application core stays runtime neutral (no Spring, Jakarta, MyBatis-Plus,
+Quarkus, or Helidon type in `application` or `domain`), and the unit does not depend on the
+composition root. `AGENTS.md` and `docs/domain-architecture/` record these decisions.
 
 Install the local jfoundry checkout before building the demo:
 
