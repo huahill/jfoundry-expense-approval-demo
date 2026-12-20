@@ -1,7 +1,10 @@
 package io.github.xfoundries.demo.expenseapproval.adapter.out.projection.payment;
 
 import io.github.xfoundries.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort;
+import io.github.xfoundries.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort.PaymentStatusProjection;
 import jakarta.persistence.EntityManager;
+import java.util.Optional;
+
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import io.huahill.jfoundry.infrastructure.persistence.AbstractPersistenceAdapter;
 import org.springframework.stereotype.Component;
@@ -42,5 +45,18 @@ public class JpaPaymentStatusProjectionAdapter
                     projection.processedAt(),
                     projection.sourceEventId());
         });
+    }
+
+    @Override
+    public Optional<PaymentStatusProjection> find(String claimId) {
+        return query(() -> Optional.ofNullable(entityManager.find(PaymentStatusEntity.class, claimId))
+                .map(entity -> new PaymentStatusProjection(
+                        entity.claimId(),
+                        entity.status(),
+                        entity.paymentReference(),
+                        entity.failureCode(),
+                        entity.failureReason(),
+                        entity.processedAt(),
+                        entity.sourceEventId())));
     }
 }

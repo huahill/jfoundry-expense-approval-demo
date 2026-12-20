@@ -47,6 +47,8 @@ jfoundry-expense-approval-demo/
 - Kafka、Redis/Redisson、Testcontainers
 - JUnit 5、ArchUnit、Awaitility
 - 命令侧使用 `ExpenseClaim` 聚合和显式 Command/Handler/Dispatcher
+- 报销单的生命周期由 jfoundry 状态机的转换表表达；
+  最终审批之后的报销付款流程运行在 jfoundry 工作流引擎上
 - 查询侧使用 JPA 读适配器与支付状态投影，不还原聚合
 - CQRS 不使用 Event Sourcing，命令表和查询投影仍位于同一个费用数据库
 
@@ -54,20 +56,23 @@ jfoundry-expense-approval-demo/
 
 ```text
 expenseapproval
-├── domain                    聚合、值对象、Repository 与领域策略
+├── domain                    聚合、值对象、Repository、状态机与领域策略
 ├── application
 │   ├── claim/command         命令与处理器；port/in 放置命令 Primary Port
 │   ├── claim/query           查询服务与视图模型；port/in 与 port/out 放置边界契约
 │   ├── approval              最终审批；port/out 放置已审批金额 Port
 │   ├── payment               支付投影；port/out 放置其持久化 Port
+│   ├── reimbursement         报销付款流程的任务步骤与运维入口；port/in 与 port/out
 │   └── identity              审批参与者与角色
 └── adapter
-    ├── in                    HTTP 与 Kafka Primary Adapter
+    ├── in                    HTTP、Kafka 与工作流的 Primary Adapter
     │   ├── web
-    │   └── messaging
+    │   ├── messaging
+    │   └── workflow          注册工作流引擎回调的任务处理器
     └── out                   持久化与查询 Secondary Adapter
         ├── persistence
-        └── query
+        ├── workflow          在工作流引擎上驱动报销付款流程
+        └── reimbursement     写入报销付款记录
 ```
 
 应用核心以业务能力优先，只在需要方向契约时向下设置 `port.in` 和 `port.out`。本分支使用
@@ -81,12 +86,14 @@ DDD 规则。本分支选择 `adapter.in/out` 包约定；`adapter.primary/secon
 各机制承担不同职责：
 
 - `ExpenseClaim` 保护单张报销单的状态转换和审批规则。
+- `ClaimTransitions` 用一张转换表表达报销单的生命周期；聚合触发事件，并应用转换表返回的目标状态。
 - JPA `@Version` 乐观锁保护单个聚合的并发修改。
 - Redis 锁串行化“员工 + 月份”维度的跨聚合额度判断。
 - Transactional Outbox 保证业务修改与待发布消息在同一数据库事务提交。
 - Inbox 以 `eventId + consumerName` 处理 Kafka 至少一次投递产生的重复消息。
 - Kafka 只承载版本化集成事件，不直接发布内部领域事件。
 - 支付结果属于查询投影，不进入 `ExpenseClaim` 聚合，也不会因支付失败撤销审批。
+- 工作流引擎负责最终审批之后的报销付款流程；报销单一旦批准，自身不再变化。
 
 ## 完整消息链路
 
@@ -98,11 +105,90 @@ HTTP 命令
   -> 支付 Inbox + 支付结果 Outbox
   -> Kafka: payment.events.v1
   -> 费用 Inbox + claim_payment_status 投影
+  -> 向该报销单的报销付款工作流发送 signal
+  -> 工作流：await-payment-result，然后 settle
   -> HTTP 查询返回 PENDING / PAID / FAILED
 ```
 
 默认业务规则只保留验证架构所需的最小复杂度：员工每月最终批准额度为
 `10,000.00 CNY`；单笔支付金额不超过 `8,000.00 CNY` 时成功，超过时返回确定性的失败结果。
+
+## 报销单生命周期与报销付款工作流
+
+jfoundry 的两项能力分别决定报销单的不同阶段，并且互不重叠：状态机负责报销单自身的生命周期，
+工作流引擎负责从最终审批开始的跨系统流程。
+
+### 状态机
+
+`ClaimTransitions.LIFECYCLE` 是一张转换表，`ExpenseClaim` 的每一次状态变更都经过它。聚合保存
+当前状态，触发事件时附带守卫需要的事实；转换表返回目标状态，或者抛出带稳定编码的领域异常。
+
+```java
+public static final StateMachine<ClaimState, ClaimEvent, ClaimFacts> LIFECYCLE =
+        StateMachineBuilder.<ClaimState, ClaimEvent, ClaimFacts>builder()
+                .from(ClaimState.DRAFT).on(ClaimEvent.SUBMIT)
+                        .when(CLAIMANT_ONLY, ACTED_BY_CLAIMANT)
+                        .when(ITEM_REQUIRED, ClaimFacts::hasItems)
+                        .to(ClaimState.PENDING_MANAGER)
+                .from(ClaimState.PENDING_MANAGER).on(ClaimEvent.MANAGER_APPROVE)
+                        .when(SELF_APPROVAL_FORBIDDEN, ACTED_BY_APPROVER)
+                        .when(FINANCE_APPROVAL_REQUIRED, FINANCE_APPROVAL_NEEDED)
+                        .to(ClaimState.PENDING_FINANCE)
+                // 其余边按相同形式声明。
+                .build();
+
+state = ClaimTransitions.LIFECYCLE.fire(state, event,
+        new ClaimFacts(claimant.equals(actor), !items.isEmpty(), financeApprovalRequired));
+```
+
+当前状态没有对应边的事件抛出 `DomainStateException`，编码为 `statemachine.transition.undefined`；
+守卫拒绝时抛出 `DomainRuleViolationException`，携带该守卫自己的编码。编码在 HTTP 边界通过
+`messages.properties` 解析为文案，因此领域层不拼装面向调用方的消息：跳过审批阶段返回 `409`，
+审批自己的报销单返回 `422`，两者的问题响应体中都带有稳定的 `code`。
+
+`ClaimTransitionsTest` 展示转换表的另一面：`reachableFrom` 证明所有状态都能从 `DRAFT` 到达，
+`availableEvents` 预览某个参与者接下来可以做什么，`StateMachineDiagram.mermaid` 固定已声明的边。
+
+### 报销付款工作流
+
+最终审批是报销单自身最后一次变化。等待支付处理器返回结果并完成报销付款结算，是一个包含外部等待的
+流程，因此交给工作流引擎，而不是继续堆进聚合状态。最终审批事务在批准报销单的同一个数据库事务中
+启动一个 `claim-reimbursement` 工作流。
+
+```text
+await-payment-result   INDEPENDENT   读取支付投影；结果已经到达时直接完成该步骤，
+                                    否则以对 payment-processor 的异步等待结束
+        |
+        |             来自支付结果 Inbox 的 signal，或等待超时
+        v
+settle                 LOCAL         在完成任务的那一个事务中写入报销付款记录
+```
+
+引擎和其他技术一样位于端口之后：
+
+- `JfoundryReimbursementProcessAdapter` 提交工作流定义，并把启动、支付结果 signal 和运维重启转换为
+  引擎调用，实现 `ReimbursementProcessPort`。
+- `ReimbursementTaskHandlers` 按编码注册两个任务处理器，在引擎的 `TaskContext`/`TaskResult` 与
+  `ReimbursementTasks` 这个 Primary Port 之间转换。
+- `ReimbursementTaskService` 定义两个步骤的业务含义。它不接触引擎，这同时让 Bean 依赖图没有环：
+  引擎创建时就需要它的任务处理器。
+- `JpaReimbursementRecordAdapter` 通过 `ReimbursementRecordPort` 保存报销付款记录：
+  报销单与其工作流之间的关联，以及结算结果。
+
+支付结果经 Kafka Inbox 到达。`PaymentResultProjector` 在同一个事务中完成投影并向等待中的尝试发送
+signal，因此结果不会被投影却不推进报销付款流程。
+
+引擎不会保留等待尚未建立时到达的 signal：步骤运行中返回 `NOT_READY`，步骤尚未开始返回 `STALE`。
+Demo 在两侧都处理了这种情况：结果提交之后才启动的步骤自行从投影中发现它；结果提交时正在运行的步骤
+在建立等待后会再次收到 signal。
+
+如果超过 `expense-approval.reimbursement.payment-result-timeout` 仍没有结果，等待步骤以未知结果
+超时，工作流失败。引擎不会在缺少证据时重放未知结果，因此运维人员先向支付处理器核实，再调用
+`ReimbursementOperations.restartPaymentWait(claimId)`，以 `Recovery.CONFIRMED_NOT_EXECUTED`
+恢复工作流。
+
+工作流 worker 运行在费用服务内，与 Outbox dispatcher 一样默认关闭。五张引擎表来自 jfoundry 的
+PostgreSQL 模板，由 `V3__workflow_and_reimbursement.sql` 安装。
 
 ## 前置条件
 
@@ -142,11 +228,16 @@ mvn clean verify -Pe2e
 `e2e` profile 使用 Testcontainers 启动两个独立 PostgreSQL、Kafka、Redis 和两个 Spring Boot
 应用上下文，验证以下 5 个真实场景：
 
-1. 最终审批后支付成功并投影为 `PAID`。
-2. 单笔金额超过支付上限后投影为 `FAILED`。
+1. 最终审批后支付成功、投影为 `PAID`，并且报销付款工作流完成结算。
+2. 单笔金额超过支付上限后投影为 `FAILED`，报销付款工作流以 `FAILED` 结果完成结算。
 3. 重复投递同一个审批事件时，支付 Inbox 只处理一次。
 4. 同一员工同月两笔并发额度竞争时，只允许一笔最终批准。
 5. 月度额度超限时聚合状态回滚，且不写审批 Outbox。
+
+模块测试独立于消息链路覆盖 jfoundry 的这两项能力。`ClaimTransitionsTest` 和 `ExpenseClaimTest`
+通过聚合验证转换表。`ReimbursementWorkflowIntegrationTest` 在关闭 worker 的情况下
+对接引擎运行工作流，由每个用例决定步骤何时执行：正常的等待与 signal、等待建立前到达的结果、
+支付失败，以及超时导致工作流失败后由运维人员重启。
 
 Demo 不重复 jfoundry 已覆盖的 dispatcher 重试、恢复、清理和并发 claim 细节；这里验证的是
 框架能力能否在真实业务边界上正确组合。
@@ -196,11 +287,12 @@ scripts/native-acceptance.sh --test-only -o
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` |
 | `EXPENSE_APPROVAL_REDIS_HOST` / `EXPENSE_APPROVAL_REDIS_PORT` | `localhost` / `6379` |
 
-默认配置会关闭 Kafka listener 和 Outbox dispatcher，避免只启动单个应用时产生无效后台重试。
-完整联调时显式开启：
+默认配置会关闭 Kafka listener、Outbox dispatcher 和工作流 worker，避免只启动单个应用时产生无效
+后台重试。完整联调时显式开启：
 
 ```bash
 export JFOUNDRY_OUTBOX_DISPATCHER_ENABLED=true
+export JFOUNDRY_WORKFLOW_WORKER_ENABLED=true
 export EXPENSE_APPROVAL_KAFKA_LISTENER_ENABLED=true
 export PAYMENT_SIMULATOR_KAFKA_LISTENER_ENABLED=true
 
@@ -212,6 +304,10 @@ mvn -pl payment-processor-simulator spring-boot:run
 ```bash
 mvn -pl expense-approval-service spring-boot:run
 ```
+
+没有工作流 worker 时，已批准报销单的报销付款流程停留在初始状态，直到有 worker 运行，
+不会丢失任何内容。`EXPENSE_APPROVAL_PAYMENT_RESULT_TIMEOUT` 可以覆盖工作流等待支付结果的时间，
+超过后工作流失败并等待运维人员处理（默认 `PT1H`）。
 
 费用服务默认监听 `8080`：
 
@@ -255,7 +351,8 @@ curl --fail-with-body -i -X POST http://localhost:8080/api/claims \
 审批服务当前在 `hexagonal/jpa` 使用 Hexagonal Architecture。支付处理模拟器仍是有意保持简单的
 MyBatis-Plus 应用。本分支证明 `domain-architecture` 插件与可选的
 jfoundry 可以支撑 AI Agent 从业务需求、领域建模和 Hexagonal 架构决策，一直完成领域实现、
-CQRS、Outbox、Inbox、分布式锁、持久化和端到端验收。
+用状态机表达报销单生命周期、用工作流引擎承载审批之后的报销付款流程、CQRS、Outbox、Inbox、
+分布式锁、持久化和端到端验收。
 
 ### 跨变体验证
 

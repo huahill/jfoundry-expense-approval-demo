@@ -81,6 +81,10 @@ public class PaymentStatusEntity {
         return processedAt;
     }
 
+    public String sourceEventId() {
+        return sourceEventId;
+    }
+
     public void apply(
             String status,
             String paymentReference,

@@ -53,6 +53,8 @@ unconditionally start the complete container topology.
 - Kafka, Redis/Redisson, Testcontainers
 - JUnit 5, ArchUnit, Awaitility
 - The command side uses the `ExpenseClaim` aggregate and explicit Command/Handler/Dispatcher types
+- The claim lifecycle is a jfoundry state machine transition table; the reimbursement that follows
+  final approval runs on the jfoundry workflow engine
 - The query side uses JPA read adapters and a payment-status projection without restoring
   aggregates
 - CQRS does not use Event Sourcing; command tables and query projections remain in the same expense
@@ -63,20 +65,23 @@ business capability:
 
 ```text
 expenseapproval
-├── domain                    aggregate, value objects, Repository, and domain policy
+├── domain                    aggregate, value objects, Repository, state machine, domain policy
 ├── application
 │   ├── claim/command         commands and handlers; port/in contains the primary command Port
 │   ├── claim/query           service and view models; port/in and port/out contain boundary contracts
 │   ├── approval              final approval; port/out contains the approved-amount Port
 │   ├── payment               payment projection; port/out contains its persistence Port
+│   ├── reimbursement         reimbursement steps and operator access; port/in and port/out
 │   └── identity              approval actor and role
 └── adapter
-    ├── in                    HTTP and Kafka Primary Adapters
+    ├── in                    HTTP, Kafka, and workflow Primary Adapters
     │   ├── web
-    │   └── messaging
+    │   ├── messaging
+    │   └── workflow          registers the task handlers the workflow engine calls
     └── out                   persistence and query Secondary Adapters
         ├── persistence
-        └── query
+        ├── workflow          drives the reimbursement workflow on the engine
+        └── reimbursement     writes the reimbursement record
 ```
 
 The application core is capability-first, with `port.in` and `port.out` nested only where directional
@@ -92,6 +97,8 @@ direction, the domain model, or an outbound adapter implementation.
 Each mechanism has a distinct responsibility:
 
 - `ExpenseClaim` protects state transitions and approval rules for one expense claim.
+- `ClaimTransitions` is the claim lifecycle as one transition table; the aggregate fires an event and
+  applies the target state the table returns.
 - JPA `@Version` optimistic locking protects concurrent modification of one aggregate.
 - A Redis lock serializes the cross-aggregate monthly limit check by employee and month.
 - Transactional Outbox commits business changes and pending messages in the same database
@@ -100,6 +107,8 @@ Each mechanism has a distinct responsibility:
 - Kafka carries only versioned integration events, not internal domain events.
 - Payment results belong to the query projection. They do not enter the `ExpenseClaim` aggregate,
   and payment failure does not revoke approval.
+- The workflow engine runs the reimbursement after final approval. The claim itself stops changing
+  once it is approved.
 
 ## Complete Message Path
 
@@ -111,12 +120,102 @@ HTTP command
   -> Payment Inbox + payment-result Outbox
   -> Kafka: payment.events.v1
   -> Expense Inbox + claim_payment_status projection
+  -> signal for the claim's reimbursement workflow
+  -> workflow: await-payment-result, then settle
   -> HTTP query returns PENDING / PAID / FAILED
 ```
 
 The default business rules retain only the complexity required to validate the architecture. An
 employee's monthly final-approval limit is `10,000.00 CNY`. A payment succeeds when its amount does
 not exceed `8,000.00 CNY`; larger payments return a deterministic failure result.
+
+## Claim Lifecycle and Reimbursement Workflow
+
+Two jfoundry capabilities shape what happens to a claim, and they do not overlap. The state machine
+owns the claim's own lifecycle. The workflow engine owns the cross-system process that starts with
+final approval.
+
+### State machine
+
+`ClaimTransitions.LIFECYCLE` is one transition table for every state change of an `ExpenseClaim`.
+The aggregate keeps its current state and fires an event together with the facts the guards need.
+The table returns the target state or raises a domain failure that carries a stable code.
+
+```java
+public static final StateMachine<ClaimState, ClaimEvent, ClaimFacts> LIFECYCLE =
+        StateMachineBuilder.<ClaimState, ClaimEvent, ClaimFacts>builder()
+                .from(ClaimState.DRAFT).on(ClaimEvent.SUBMIT)
+                        .when(CLAIMANT_ONLY, ACTED_BY_CLAIMANT)
+                        .when(ITEM_REQUIRED, ClaimFacts::hasItems)
+                        .to(ClaimState.PENDING_MANAGER)
+                .from(ClaimState.PENDING_MANAGER).on(ClaimEvent.MANAGER_APPROVE)
+                        .when(SELF_APPROVAL_FORBIDDEN, ACTED_BY_APPROVER)
+                        .when(FINANCE_APPROVAL_REQUIRED, FINANCE_APPROVAL_NEEDED)
+                        .to(ClaimState.PENDING_FINANCE)
+                // The remaining edges follow the same shape.
+                .build();
+
+state = ClaimTransitions.LIFECYCLE.fire(state, event,
+        new ClaimFacts(claimant.equals(actor), !items.isEmpty(), financeApprovalRequired));
+```
+
+An event without an edge for the current state raises a `DomainStateException` with the code
+`statemachine.transition.undefined`. A rejected guard raises a `DomainRuleViolationException` that
+carries the guard's own code. The codes are resolved to text at the HTTP boundary through
+`messages.properties`, so the domain never composes caller-facing messages: a skipped approval stage
+is a `409` and a self-approval is a `422`, both with a stable `code` in the problem body.
+
+`ClaimTransitionsTest` shows the other side of the table: `reachableFrom` proves that every state is
+reachable from `DRAFT`, `availableEvents` previews what an actor may do next, and
+`StateMachineDiagram.mermaid` pins the declared edges.
+
+### Reimbursement workflow
+
+Final approval is the last change the claim itself goes through. Waiting for the payment processor
+and settling the reimbursement is a process with an external wait, so it runs on the workflow engine
+instead of becoming more claim state. The final approval transaction starts one `claim-reimbursement`
+workflow in the same database transaction that approves the claim.
+
+```text
+await-payment-result   INDEPENDENT   reads the payment projection; a result that already arrived
+                                    completes the step, otherwise the step ends in an asynchronous
+                                    wait on the payment-processor
+        |
+        |             signal from the payment-result Inbox, or the wait's timeout
+        v
+settle                 LOCAL         writes the reimbursement record in the same transaction that
+                                    completes the task
+```
+
+The engine stays behind ports, as any other technology does:
+
+- `JfoundryReimbursementProcessAdapter` submits the definition and turns `start`, the payment-result
+  signal, and the operator restart into engine calls. It implements `ReimbursementProcessPort`.
+- `ReimbursementTaskHandlers` registers the two handlers by their codes and translates between the
+  engine's `TaskContext`/`TaskResult` and the `ReimbursementTasks` primary port.
+- `ReimbursementTaskService` is the business meaning of the two steps. It never talks to the engine,
+  which also keeps the bean graph free of cycles: the engine needs its handlers while it is created.
+- `JpaReimbursementRecordAdapter` keeps the reimbursement record in `ReimbursementRecordPort`:
+  the link between the claim and its workflow, and the settlement.
+
+The payment result arrives through the Kafka Inbox. `PaymentResultProjector` projects it and signals
+the waiting attempt in the same transaction, so a result is never projected without also continuing
+the reimbursement.
+
+The engine keeps no signal that arrives before a wait is armed: it answers `NOT_READY` while the
+wait step runs and `STALE` while the step has not started. The demo handles that on both sides: a
+step that starts after the result finds it in the projection itself, and a step that was running
+while the result was committed gets the signal again once it has armed its wait.
+
+When no result arrives within `expense-approval.reimbursement.payment-result-timeout`, the wait step
+times out with an unknown outcome and the workflow fails. The engine does not replay an unknown
+outcome without evidence, so an operator first confirms with the payment processor and then calls
+`ReimbursementOperations.restartPaymentWait(claimId)`, which resumes the workflow with
+`Recovery.CONFIRMED_NOT_EXECUTED`.
+
+The workflow worker runs inside the expense service and is off by default, like the Outbox
+dispatcher. The five engine tables come from the jfoundry PostgreSQL template and are installed by
+`V3__workflow_and_reimbursement.sql`.
 
 ## Prerequisites
 
@@ -158,13 +257,21 @@ mvn clean verify -Pe2e
 The `e2e` profile uses Testcontainers to start two independent PostgreSQL instances, Kafka, Redis,
 and two Spring Boot application contexts. It verifies five real scenarios:
 
-1. Final approval results in successful payment and a `PAID` projection.
-2. An amount above the single-payment limit produces a `FAILED` projection.
+1. Final approval results in successful payment, a `PAID` projection, and a settled reimbursement
+   workflow.
+2. An amount above the single-payment limit produces a `FAILED` projection and a reimbursement
+   settled with the `FAILED` outcome.
 3. Redelivery of the same approval event is processed only once by the payment Inbox.
 4. When two claims for the same employee and month compete concurrently for the monthly limit, only
    one receives final approval.
 5. Exceeding the monthly limit rolls back the aggregate state and does not write an approval Outbox
    record.
+
+The module tests cover the two jfoundry capabilities separately from the messaging path.
+`ClaimTransitionsTest` and `ExpenseClaimTest` exercise the transition table through the aggregate.
+`ReimbursementWorkflowIntegrationTest` runs the workflow against the engine with its worker off, so
+that each case decides when a step runs: the normal wait and signal, a result that arrives before the
+wait is armed, a failed payment, and a timeout that fails the workflow until an operator restarts it.
 
 The demo does not repeat jfoundry's dispatcher retry, recovery, cleanup, and concurrent-claim tests.
 It verifies that those framework capabilities compose correctly at real business boundaries.
@@ -217,12 +324,13 @@ default connections:
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` |
 | `EXPENSE_APPROVAL_REDIS_HOST` / `EXPENSE_APPROVAL_REDIS_PORT` | `localhost` / `6379` |
 
-The default configuration disables Kafka listeners and the Outbox dispatcher so that starting one
-application does not produce useless background retries. Enable them explicitly for complete local
-integration:
+The default configuration disables Kafka listeners, the Outbox dispatcher, and the workflow worker
+so that starting one application does not produce useless background retries. Enable them explicitly
+for complete local integration:
 
 ```bash
 export JFOUNDRY_OUTBOX_DISPATCHER_ENABLED=true
+export JFOUNDRY_WORKFLOW_WORKER_ENABLED=true
 export EXPENSE_APPROVAL_KAFKA_LISTENER_ENABLED=true
 export PAYMENT_SIMULATOR_KAFKA_LISTENER_ENABLED=true
 
@@ -234,6 +342,10 @@ Start the expense service in another terminal:
 ```bash
 mvn -pl expense-approval-service spring-boot:run
 ```
+
+Without the workflow worker, the reimbursement of an approved claim stays in its initial state until
+a worker runs; nothing is lost. `EXPENSE_APPROVAL_PAYMENT_RESULT_TIMEOUT` overrides how long the
+workflow waits for a payment result before it fails and needs an operator (default `PT1H`).
 
 The expense service listens on port `8080` by default:
 
@@ -280,7 +392,8 @@ Within the selected Java 25, Spring Boot, Jakarta Persistence, PostgreSQL, Kafka
 the expense approval service uses Hexagonal Architecture on `hexagonal/jpa`. The payment processor
 simulator remains a deliberately simple MyBatis-Plus application. This branch proves that the `domain-architecture`
 plugin and optional jfoundry support can guide an AI agent from business requirements and domain
-modeling through a Hexagonal architecture decision, domain implementation, CQRS, Outbox, Inbox,
+modeling through a Hexagonal architecture decision, domain implementation, a state machine for the
+claim lifecycle, a workflow engine for the reimbursement after approval, CQRS, Outbox, Inbox,
 distributed locking, persistence, and end-to-end acceptance.
 
 ### Cross-Variant Validation

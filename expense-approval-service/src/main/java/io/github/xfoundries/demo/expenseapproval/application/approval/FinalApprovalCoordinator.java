@@ -12,6 +12,7 @@ import io.github.xfoundries.demo.expenseapproval.application.claim.command.Appro
 import io.github.xfoundries.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByManagerCommand;
 import io.github.xfoundries.demo.expenseapproval.application.identity.ApprovalActor;
 import io.github.xfoundries.demo.expenseapproval.application.identity.ApprovalRole;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
 import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaim;
 import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.github.xfoundries.demo.expenseapproval.domain.model.UserId;
@@ -32,6 +33,7 @@ public class FinalApprovalCoordinator {
 
     private final ExpenseClaimRepository repository;
     private final ApprovedExpenseAmountPort approvedExpenseAmountPort;
+    private final ReimbursementProcessPort reimbursementPort;
     private final MonthlyExpenseLimitPolicy limitPolicy;
     private final LockExecutor lockExecutor;
     private final TransactionRunner transactionRunner;
@@ -42,6 +44,7 @@ public class FinalApprovalCoordinator {
     public FinalApprovalCoordinator(
             ExpenseClaimRepository repository,
             ApprovedExpenseAmountPort approvedExpenseAmountPort,
+            ReimbursementProcessPort reimbursementPort,
             MonthlyExpenseLimitPolicy limitPolicy,
             LockExecutor lockExecutor,
             TransactionRunner transactionRunner,
@@ -50,6 +53,7 @@ public class FinalApprovalCoordinator {
             Duration lockWaitTime) {
         this.repository = Objects.requireNonNull(repository);
         this.approvedExpenseAmountPort = Objects.requireNonNull(approvedExpenseAmountPort);
+        this.reimbursementPort = Objects.requireNonNull(reimbursementPort);
         this.limitPolicy = Objects.requireNonNull(limitPolicy);
         this.lockExecutor = Objects.requireNonNull(lockExecutor);
         this.transactionRunner = Objects.requireNonNull(transactionRunner);
@@ -136,6 +140,9 @@ public class FinalApprovalCoordinator {
             claim.approveByFinance(actor.userId(), approvedAt);
         }
         repository.modify(claim);
+        // The claim is approved from here on. Its reimbursement is a cross-system process, so it is
+        // handed to the workflow engine instead of becoming more claim state.
+        reimbursementPort.start(claim.id(), approvedAt);
     }
 
     private ExpenseClaim load(ExpenseClaimId id) {
