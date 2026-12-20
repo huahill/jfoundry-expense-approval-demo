@@ -24,7 +24,7 @@
         </dependency>
         <dependency>
             <groupId>io.github.huahill</groupId>
-            <artifactId>jfoundry-domain</artifactId>
+            <artifactId>jfoundry-domain-core</artifactId>
         </dependency>
         <dependency>
             <groupId>org.jmolecules</groupId>
@@ -94,7 +94,7 @@
         </dependency>
         <dependency>
             <groupId>io.github.huahill</groupId>
-            <artifactId>jfoundry-architecture-test</artifactId>
+            <artifactId>jfoundry-test-support</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -164,7 +164,7 @@
                                         <argument>--spring.datasource.username=expense_approval</argument>
                                         <argument>--spring.datasource.password=expense_approval</argument>
                                         <argument>--spring.datasource.driver-class-name=org.postgresql.Driver</argument>
-                                        <argument>--jfoundry.outbox.dispatcher.mode=scheduled</argument>
+                                        <argument>--jfoundry.outbox.dispatcher.enabled=true</argument>
                                     </arguments>
                                 </configuration>
                             </execution>

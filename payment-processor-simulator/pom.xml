@@ -119,7 +119,7 @@
                                         <argument>--spring.datasource.username=payment_processor</argument>
                                         <argument>--spring.datasource.password=payment_processor</argument>
                                         <argument>--spring.datasource.driver-class-name=org.postgresql.Driver</argument>
-                                        <argument>--jfoundry.outbox.dispatcher.mode=scheduled</argument>
+                                        <argument>--jfoundry.outbox.dispatcher.enabled=true</argument>
                                     </arguments>
                                 </configuration>
                             </execution>

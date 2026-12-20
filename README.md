@@ -47,7 +47,7 @@ unconditionally start the complete container topology.
 
 ## Architecture and Technology (`hexagonal/jpa`: Hexagonal)
 
-- Java 25, Maven, Spring Boot 4.1.2, jfoundry 1.9.0-SNAPSHOT
+- Java 25, Maven, Spring Boot 4.1.2, jfoundry 2.0.0-SNAPSHOT
 - Expense approval service: Jakarta Persistence, PostgreSQL 17, Flyway
 - Payment processor simulator: MyBatis-Plus, PostgreSQL 17, Flyway
 - Kafka, Redis/Redisson, Testcontainers
@@ -124,10 +124,11 @@ not exceed `8,000.00 CNY`; larger payments return a deterministic failure result
 - Maven 3.9+; Maven 4.0.0-rc-7 is verified
 - Docker; container tests start two PostgreSQL instances, Kafka, and Redis
 
-The demo targets `io.github.huahill:jfoundry-*` at `1.9.0-SNAPSHOT`. This migration uses a local
+The demo targets `io.github.huahill:jfoundry-*` at `2.0.0-SNAPSHOT`. This migration uses a local
 jfoundry checkout for verification; it is not release-candidate acceptance or a stable-release claim.
 Architecture annotations use native `org.jmolecules.architecture.*` packages, with the matching
-jMolecules artifacts managed by the jfoundry BOM chain.
+jMolecules artifacts managed by the jfoundry BOM chain; the architecture rules come from
+`jfoundry-test-support`.
 
 Install the local jfoundry checkout before building the demo:
 
@@ -221,7 +222,7 @@ application does not produce useless background retries. Enable them explicitly 
 integration:
 
 ```bash
-export JFOUNDRY_OUTBOX_DISPATCHER_MODE=scheduled
+export JFOUNDRY_OUTBOX_DISPATCHER_ENABLED=true
 export EXPENSE_APPROVAL_KAFKA_LISTENER_ENABLED=true
 export PAYMENT_SIMULATOR_KAFKA_LISTENER_ENABLED=true
 

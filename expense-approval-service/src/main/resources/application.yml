@@ -44,4 +44,4 @@ jfoundry:
           enabled: true
   outbox:
     dispatcher:
-      mode: ${JFOUNDRY_OUTBOX_DISPATCHER_MODE:none}
+      enabled: ${JFOUNDRY_OUTBOX_DISPATCHER_ENABLED:false}

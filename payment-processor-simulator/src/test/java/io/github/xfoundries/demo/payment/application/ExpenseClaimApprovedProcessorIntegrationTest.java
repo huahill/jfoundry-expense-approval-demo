@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 
 import io.github.xfoundries.demo.contracts.EventEnvelope;
@@ -11,10 +12,12 @@ import io.github.xfoundries.demo.contracts.ExpenseClaimApprovedV1;
 import io.github.xfoundries.demo.payment.boot.PaymentProcessorSimulatorApplication;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;
 import io.huahill.jfoundry.application.outbox.BackoffStrategy;
+import io.huahill.jfoundry.application.outbox.OutboxDelivery;
 import io.huahill.jfoundry.application.outbox.OutboxMessage;
 import io.huahill.jfoundry.application.outbox.OutboxMessageStatus;
 import io.huahill.jfoundry.application.outbox.OutboxMessageStore;
 import io.huahill.jfoundry.application.outbox.OutboxTemplate;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -106,13 +109,19 @@ class ExpenseClaimApprovedProcessorIntegrationTest {
 
 
         @Override
-        public void markAsPublished(String eventId) {
+        public void markAsPublished(String eventId, @Nullable String claimToken) {
             throw new UnsupportedOperationException();
         }
 
         @Override
         public void markAsFailed(
-                String eventId, String errorMessage, int maxRetries, BackoffStrategy backoff) {
+                String eventId, @Nullable String claimToken, @Nullable String errorMessage,
+                int maxRetries, BackoffStrategy backoff) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<OutboxDelivery> deliveries(Collection<String> eventIds) {
             throw new UnsupportedOperationException();
         }
 
