@@ -3,9 +3,6 @@ package io.github.xfoundries.demo.payment.boot.config;
 import java.time.Clock;
 import java.util.UUID;
 
-import com.baomidou.mybatisplus.annotation.DbType;
-import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
-import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import io.github.xfoundries.demo.payment.application.ExpenseClaimApprovedProcessor;
 import io.github.xfoundries.demo.payment.application.PaymentRule;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;
@@ -40,12 +37,5 @@ public class PaymentSimulatorConfiguration {
                 paymentRule,
                 paymentClock,
                 () -> UUID.randomUUID().toString());
-    }
-
-    @Bean
-    MybatisPlusInterceptor mybatisPlusInterceptor() {
-        MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
-        interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.POSTGRE_SQL));
-        return interceptor;
     }
 }
