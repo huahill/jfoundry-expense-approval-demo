@@ -1,4 +1,4 @@
-package io.huahill.jfoundry.demo.expenseapproval.boot.config;
+package io.huahill.jfoundry.demo.boot.config;
 
 import java.time.Duration;
 

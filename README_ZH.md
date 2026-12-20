@@ -33,7 +33,9 @@ jfoundry-expense-approval-demo/
 ├── integration-contracts/          # 版本化的跨进程消息契约，不共享领域模型
 ├── expense-approval-service/       # DDD 费用审批服务；hexagonal/jpa 为 Hexagonal，变体分支为 Onion Simple
 ├── payment-processor-simulator/    # 业务简单的外部支付系统模拟器
-└── end-to-end-tests/               # 两个应用及真实中间件的完整链路测试
+├── end-to-end-tests/               # 两个应用及真实中间件的完整链路测试
+├── AGENTS.md                       # 给编码代理使用的仓库说明
+└── docs/domain-architecture/       # 领域与架构决策、规则及其反例
 ```
 
 根项目是 Maven 聚合工程。普通构建包含前三个模块；`end-to-end-tests` 只在 `e2e` profile
@@ -74,6 +76,11 @@ expenseapproval
         ├── workflow          在工作流引擎上驱动报销付款流程
         └── reimbursement     写入报销付款记录
 ```
+
+`expenseapproval` 是一个 jMolecules 架构单元，在它的 `package-info.java` 中以
+`@Hexagon(exposes = PRIMARY_PORTS)` 声明：单元之外的代码只能引用它的入站 Port。
+组合根 `io.huahill.jfoundry.demo.boot` 位于单元之外，负责装配 Adapter 与应用服务，
+只在单元边界检查中被排除；单元内的任何代码都不得依赖它。
 
 应用核心以业务能力优先，只在需要方向契约时向下设置 `port.in` 和 `port.out`。本分支使用
 `UseCase`、`Port`、`Adapter`，是因为它明确选择了 Hexagonal Architecture；这些名称不是通用
@@ -200,6 +207,11 @@ PostgreSQL 模板，由 `V3__workflow_and_reimbursement.sql` 安装。
 检出验证，不代表候选版本验收或正式版发布。架构注解统一使用 `org.jmolecules.architecture.*`
 原生包，对应 jMolecules 制品的版本由 jfoundry 的 BOM 依赖链管理；架构规则来自
 `jfoundry-test-support`。
+
+`HexagonalArchitectureTest` 只分析生产代码。它把 jfoundry 的守卫规则与带单元意识的
+Hexagonal 规则组合起来，并加入两条各带 `…Fixture` 反例的项目规则：应用核心保持运行时中立
+（`application` 与 `domain` 中不得出现 Spring、Jakarta、MyBatis-Plus、Quarkus、Helidon 类型），
+单元不得依赖组合根。这些决策记录在 `AGENTS.md` 与 `docs/domain-architecture/` 中。
 
 构建示例前，先安装本地 jfoundry 检出：
 

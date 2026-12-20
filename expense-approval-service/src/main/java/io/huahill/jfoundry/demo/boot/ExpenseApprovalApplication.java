@@ -1,4 +1,4 @@
-package io.huahill.jfoundry.demo.expenseapproval.boot;
+package io.huahill.jfoundry.demo.boot;
 
 import io.huahill.jfoundry.demo.contracts.EventEnvelope;
 import io.huahill.jfoundry.demo.contracts.ExpenseClaimApprovedV1;
@@ -10,7 +10,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 
 @EntityScan(basePackages = "io.huahill.jfoundry.demo.expenseapproval.adapter.out")
-@SpringBootApplication(scanBasePackages = "io.huahill.jfoundry.demo.expenseapproval")
+@SpringBootApplication(scanBasePackages = {
+        "io.huahill.jfoundry.demo.expenseapproval", "io.huahill.jfoundry.demo.boot"})
 @RegisterReflectionForBinding({
         EventEnvelope.class,
         ExpenseClaimApprovedV1.class,

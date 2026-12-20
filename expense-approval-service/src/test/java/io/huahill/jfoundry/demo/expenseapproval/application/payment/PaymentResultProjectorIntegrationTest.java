@@ -7,7 +7,7 @@ import io.huahill.jfoundry.demo.contracts.EventEnvelope;
 import io.huahill.jfoundry.demo.contracts.ReimbursementPaidV1;
 import io.huahill.jfoundry.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
-import io.huahill.jfoundry.demo.expenseapproval.boot.ExpenseApprovalApplication;
+import io.huahill.jfoundry.demo.boot.ExpenseApprovalApplication;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.support.PostgreSqlIntegrationTest;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;

@@ -38,7 +38,9 @@ jfoundry-expense-approval-demo/
 ├── integration-contracts/          # Versioned cross-process contracts; no shared domain model
 ├── expense-approval-service/       # DDD expense service; Hexagonal on hexagonal/jpa, Onion Simple on its variant branch
 ├── payment-processor-simulator/    # External payment simulator with deliberately simple business logic
-└── end-to-end-tests/               # Complete path through both applications and real middleware
+├── end-to-end-tests/               # Complete path through both applications and real middleware
+├── AGENTS.md                       # Repository guide for coding agents
+└── docs/domain-architecture/       # Domain and architecture decisions, rules and counterexamples
 ```
 
 The root project is a Maven aggregator. Regular builds include the first three modules.
@@ -83,6 +85,12 @@ expenseapproval
         ├── workflow          drives the reimbursement workflow on the engine
         └── reimbursement     writes the reimbursement record
 ```
+
+`expenseapproval` is one jMolecules architectural unit, declared with
+`@Hexagon(exposes = PRIMARY_PORTS)` in its `package-info.java`: code outside the unit may name only
+its primary ports. The composition root, `io.huahill.jfoundry.demo.boot`, sits outside the unit. It
+wires the adapters and the application services and is excluded from the unit boundary check only;
+nothing in the unit may depend on it.
 
 The application core is capability-first, with `port.in` and `port.out` nested only where directional
 contracts are needed. `UseCase`, `Port`, and `Adapter` are used here because this branch explicitly
@@ -228,6 +236,12 @@ jfoundry checkout for verification; it is not release-candidate acceptance or a 
 Architecture annotations use native `org.jmolecules.architecture.*` packages, with the matching
 jMolecules artifacts managed by the jfoundry BOM chain; the architecture rules come from
 `jfoundry-test-support`.
+
+`HexagonalArchitectureTest` analyzes production classes only. It combines jFoundry's guards with the
+unit-aware Hexagonal rules and adds two project rules, each with a `…Fixture` counterexample: the
+application core stays runtime neutral (no Spring, Jakarta, MyBatis-Plus, Quarkus, or Helidon type
+in `application` or `domain`), and the unit does not depend on the composition root. `AGENTS.md`
+and `docs/domain-architecture/` record these decisions.
 
 Install the local jfoundry checkout before building the demo:
 
