@@ -380,8 +380,8 @@ abstract class AbstractExpenseApprovalMessagingEndToEndTest {
                 Map.entry("payment-simulator.single-payment-limit.amount", "8000.00"),
                 Map.entry("payment-simulator.single-payment-limit.currency", "CNY"),
                 Map.entry("payment-simulator.messaging.kafka-listener-enabled", "true"),
-                Map.entry("jfoundry.outbox.dispatcher.mode", "scheduled"),
-                Map.entry("jfoundry.outbox.dispatcher.interval-ms", "100"),
+                Map.entry("jfoundry.outbox.dispatcher.enabled", "true"),
+                Map.entry("jfoundry.outbox.dispatcher.interval", "100ms"),
                 Map.entry("spring.autoconfigure.exclude",
                         "org.redisson.spring.starter.RedissonAutoConfigurationV4"),
                 Map.entry("spring.jmx.enabled", "false"));
@@ -401,8 +401,8 @@ abstract class AbstractExpenseApprovalMessagingEndToEndTest {
                 Map.entry("spring.kafka.bootstrap-servers", KAFKA.getBootstrapServers()),
                 Map.entry("spring.kafka.consumer.auto-offset-reset", "earliest"),
                 Map.entry("expense-approval.messaging.kafka-listener-enabled", "true"),
-                Map.entry("jfoundry.outbox.dispatcher.mode", "scheduled"),
-                Map.entry("jfoundry.outbox.dispatcher.interval-ms", "100"),
+                Map.entry("jfoundry.outbox.dispatcher.enabled", "true"),
+                Map.entry("jfoundry.outbox.dispatcher.interval", "100ms"),
                 Map.entry("spring.jmx.enabled", "false"));
     }
 

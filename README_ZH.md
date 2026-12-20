@@ -42,7 +42,7 @@ jfoundry-expense-approval-demo/
 
 ## 架构与技术（`onion/mybatis-plus`：Onion Simple）
 
-- Java 25、Maven、Spring Boot 4.1.2、jfoundry 1.9.0-SNAPSHOT
+- Java 25、Maven、Spring Boot 4.1.2、jfoundry 2.0.0-SNAPSHOT
 - MyBatis-Plus、PostgreSQL 17、Flyway
 - Kafka、Redis/Redisson、Testcontainers
 - JUnit 5、ArchUnit、Awaitility
@@ -106,9 +106,12 @@ HTTP 命令
 - Maven 3.9+；已用 Maven 4.0.0-rc-7 验证
 - Docker 可用；容器测试会启动两个 PostgreSQL、Kafka 和 Redis
 
-示例以 `io.github.huahill:jfoundry-*` 的 `1.9.0-SNAPSHOT` 为目标，本次迁移使用本地 jfoundry
+示例以 `io.github.huahill:jfoundry-*` 的 `2.0.0-SNAPSHOT` 为目标，本次迁移使用本地 jfoundry
 检出验证，不代表候选版本验收或正式版发布。架构注解统一使用 `org.jmolecules.architecture.*`
-原生包，对应 jMolecules 制品的版本由 jfoundry 的 BOM 依赖链管理。
+原生包，对应 jMolecules 制品的版本由 jfoundry 的 BOM 依赖链管理；架构规则来自
+`jfoundry-test-support`。报销单查询使用 `PaginationInnerInterceptor` 分页，因此
+`expense-approval-service` 显式声明 `mybatis-plus-jsqlparser`：jfoundry 的 Outbox 与 Inbox
+存储改为直接使用 JDBC，启动器不再传递分页插件。
 
 构建示例前，先安装本地 jfoundry 检出：
 
@@ -195,7 +198,7 @@ scripts/native-acceptance.sh --test-only -o
 完整联调时显式开启：
 
 ```bash
-export JFOUNDRY_OUTBOX_DISPATCHER_MODE=scheduled
+export JFOUNDRY_OUTBOX_DISPATCHER_ENABLED=true
 export EXPENSE_APPROVAL_KAFKA_LISTENER_ENABLED=true
 export PAYMENT_SIMULATOR_KAFKA_LISTENER_ENABLED=true
 
