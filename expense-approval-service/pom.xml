@@ -27,6 +27,10 @@
             <artifactId>jfoundry-domain-core</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.github.huahill</groupId>
+            <artifactId>jfoundry-statemachine-core</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.jmolecules</groupId>
             <artifactId>jmolecules-hexagonal-architecture</artifactId>
         </dependency>
@@ -75,6 +79,10 @@
         <dependency>
             <groupId>io.github.huahill</groupId>
             <artifactId>jfoundry-inbox-mybatis-plus-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.huahill</groupId>
+            <artifactId>jfoundry-workflow-mybatis-plus-spring-boot-starter</artifactId>
         </dependency>
         <dependency>
             <groupId>io.github.huahill</groupId>
@@ -171,6 +179,7 @@
                                         <argument>--spring.datasource.password=expense_approval</argument>
                                         <argument>--spring.datasource.driver-class-name=org.postgresql.Driver</argument>
                                         <argument>--jfoundry.outbox.dispatcher.enabled=true</argument>
+                                        <argument>--jfoundry.workflow.worker.enabled=true</argument>
                                     </arguments>
                                 </configuration>
                             </execution>

@@ -91,6 +91,7 @@ abstract class AbstractExpenseApprovalMessagingEndToEndTest {
         assertThat(detail.path("state").asString()).isEqualTo("APPROVED");
         assertThat(detail.path("payment").path("paymentReference").asString())
                 .isEqualTo("PAY-" + claimId);
+        awaitSettledReimbursement(claimId, "PAID");
     }
 
     @Test
@@ -104,6 +105,8 @@ abstract class AbstractExpenseApprovalMessagingEndToEndTest {
         assertThat(detail.path("payment").path("failureCode").asString())
                 .isEqualTo("SINGLE_PAYMENT_LIMIT_EXCEEDED");
         assertThat(detail.path("payment").path("paymentReference").isNull()).isTrue();
+        // A failed payment is still a result: the reimbursement workflow settles with that outcome.
+        awaitSettledReimbursement(claimId, "FAILED");
     }
 
     @Test
@@ -320,6 +323,19 @@ abstract class AbstractExpenseApprovalMessagingEndToEndTest {
                 claimId);
     }
 
+    /// The reimbursement of the claim succeeded and its record was settled with the payment outcome.
+    private void awaitSettledReimbursement(String claimId, String outcome) throws Exception {
+        awaitCondition("the reimbursement workflow to settle as " + outcome, () -> 1 == queryInt(
+                EXPENSE_DATABASE,
+                """
+                select count(*) from claim_reimbursement r
+                  join jfoundry_workflow w on w.id = r.workflow_id
+                 where r.claim_id = ? and w.workflow_status = 'SUCCEEDED'
+                   and r.outcome = ? and r.settled_at is not null
+                """,
+                claimId, outcome));
+    }
+
     private static void requeueApprovalEvent(String eventId) throws Exception {
         try (Connection connection = connection(EXPENSE_DATABASE);
              PreparedStatement statement = connection.prepareStatement("""
@@ -346,10 +362,12 @@ abstract class AbstractExpenseApprovalMessagingEndToEndTest {
     }
 
     private static int queryInt(
-            PostgreSQLContainer database, String sql, String argument) throws Exception {
+            PostgreSQLContainer database, String sql, String... arguments) throws Exception {
         try (Connection connection = connection(database);
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, argument);
+            for (int i = 0; i < arguments.length; i++) {
+                statement.setString(i + 1, arguments[i]);
+            }
             try (ResultSet result = statement.executeQuery()) {
                 assertThat(result.next()).isTrue();
                 return result.getInt(1);
@@ -405,6 +423,9 @@ abstract class AbstractExpenseApprovalMessagingEndToEndTest {
                 Map.entry("expense-approval.messaging.kafka-listener-enabled", "true"),
                 Map.entry("jfoundry.outbox.dispatcher.enabled", "true"),
                 Map.entry("jfoundry.outbox.dispatcher.interval", "100ms"),
+                // Run the reimbursement workflow in this process as well, with a short dispatch scan.
+                Map.entry("jfoundry.workflow.worker.enabled", "true"),
+                Map.entry("jfoundry.workflow.worker.interval", "100ms"),
                 Map.entry("spring.jmx.enabled", "false"));
     }
 

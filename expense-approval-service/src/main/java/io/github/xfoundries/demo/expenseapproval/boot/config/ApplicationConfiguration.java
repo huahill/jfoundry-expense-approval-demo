@@ -24,15 +24,21 @@ import io.github.xfoundries.demo.expenseapproval.application.approval.ExpenseCla
 import io.github.xfoundries.demo.expenseapproval.application.payment.PaymentResultProjector;
 import io.github.xfoundries.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort;
 import io.github.xfoundries.demo.expenseapproval.application.claim.query.ExpenseClaimQueryService;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementOperationsService;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementTaskService;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.port.out.ReimbursementRecordPort;
 import io.github.xfoundries.demo.expenseapproval.domain.model.Money;
 import io.github.xfoundries.demo.expenseapproval.domain.repository.ExpenseClaimRepository;
 import io.huahill.jfoundry.application.lock.LockExecutor;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;
 import io.huahill.jfoundry.application.transaction.TransactionRunner;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@EnableConfigurationProperties(ReimbursementProperties.class)
 public class ApplicationConfiguration {
 
     @Bean
@@ -88,12 +94,14 @@ public class ApplicationConfiguration {
     FinalApprovalCoordinator finalApprovalCoordinator(
             ExpenseClaimRepository repository,
             ApprovedExpenseAmountPort approvedExpenseAmountPort,
+            ReimbursementProcessPort reimbursementProcessPort,
             LockExecutor lockExecutor,
             TransactionRunner transactionRunner,
             Clock applicationClock) {
         return new FinalApprovalCoordinator(
                 repository,
                 approvedExpenseAmountPort,
+                reimbursementProcessPort,
                 new MonthlyExpenseLimitPolicy(Money.cny("10000.00")),
                 lockExecutor,
                 transactionRunner,
@@ -130,7 +138,26 @@ public class ApplicationConfiguration {
     @Bean
     PaymentResultProjector paymentResultProjector(
             InboxTemplate inboxTemplate,
-            PaymentStatusProjectionPort projectionPort) {
-        return new PaymentResultProjector(inboxTemplate, projectionPort);
+            PaymentStatusProjectionPort projectionPort,
+            ReimbursementProcessPort reimbursementProcessPort) {
+        return new PaymentResultProjector(inboxTemplate, projectionPort, reimbursementProcessPort);
+    }
+
+    @Bean
+    ReimbursementTaskService reimbursementTaskService(
+            PaymentStatusProjectionPort projectionPort,
+            ReimbursementRecordPort reimbursementRecordPort,
+            ReimbursementProperties reimbursementProperties,
+            Clock applicationClock) {
+        return new ReimbursementTaskService(
+                projectionPort,
+                reimbursementRecordPort,
+                reimbursementProperties.paymentResultTimeout(),
+                applicationClock);
+    }
+
+    @Bean
+    ReimbursementOperationsService reimbursementOperations(ReimbursementProcessPort processPort) {
+        return new ReimbursementOperationsService(processPort);
     }
 }

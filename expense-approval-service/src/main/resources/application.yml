@@ -36,6 +36,9 @@ springdoc:
 expense-approval:
   messaging:
     kafka-listener-enabled: ${EXPENSE_APPROVAL_KAFKA_LISTENER_ENABLED:false}
+  reimbursement:
+    # A reimbursement whose payment result does not arrive in time fails and waits for an operator.
+    payment-result-timeout: ${EXPENSE_APPROVAL_PAYMENT_RESULT_TIMEOUT:PT1H}
 
 jfoundry:
   domain:
@@ -46,3 +49,7 @@ jfoundry:
   outbox:
     dispatcher:
       enabled: ${JFOUNDRY_OUTBOX_DISPATCHER_ENABLED:false}
+  workflow:
+    worker:
+      # Runs the reimbursement workflow tasks. Off by default, like the Outbox dispatcher.
+      enabled: ${JFOUNDRY_WORKFLOW_WORKER_ENABLED:false}

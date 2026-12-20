@@ -16,6 +16,7 @@ import io.github.xfoundries.demo.expenseapproval.application.claim.command.Appro
 import io.github.xfoundries.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByManagerCommand;
 import io.github.xfoundries.demo.expenseapproval.application.identity.ApprovalActor;
 import io.github.xfoundries.demo.expenseapproval.application.identity.ApprovalRole;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
 import io.github.xfoundries.demo.expenseapproval.domain.model.ClaimState;
 import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseCategory;
 import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaim;
@@ -57,6 +58,7 @@ class FinalApprovalCoordinatorTest {
 
     @Mock ExpenseClaimRepository repository;
     @Mock ApprovedExpenseAmountPort approvedExpenseAmountPort;
+    @Mock ReimbursementProcessPort reimbursementPort;
     private List<String> boundaries;
     private RecordingTransactionRunner transactions;
     private FinalApprovalCoordinator coordinator;
@@ -73,6 +75,7 @@ class FinalApprovalCoordinatorTest {
         coordinator = new FinalApprovalCoordinator(
                 repository,
                 approvedExpenseAmountPort,
+                reimbursementPort,
                 new MonthlyExpenseLimitPolicy(Money.cny("10000.00")),
                 locks,
                 transactions,
@@ -104,6 +107,8 @@ class FinalApprovalCoordinatorTest {
                 "transaction",
                 "unlock:expense-approval:monthly-limit:employee-1:2026-08");
         verify(repository).modify(claim);
+        // The reimbursement starts in the same transaction as the final approval.
+        verify(reimbursementPort).start(claim.id(), NOW);
     }
 
     @Test
@@ -135,6 +140,8 @@ class FinalApprovalCoordinatorTest {
         assertThat(boundaries).containsExactly("transaction", "transaction");
         verify(repository).modify(claim);
         verify(approvedExpenseAmountPort, never()).totalApproved(any(), any(), any());
+        // Only a final approval starts the reimbursement.
+        verify(reimbursementPort, never()).start(any(), any());
     }
 
     private static ExpenseClaim submittedClaim(String id, String amount) {

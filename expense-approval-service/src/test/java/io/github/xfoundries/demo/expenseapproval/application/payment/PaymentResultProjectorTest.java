@@ -7,6 +7,9 @@ import io.github.xfoundries.demo.contracts.ReimbursementPaidV1;
 import io.github.xfoundries.demo.contracts.ReimbursementPaymentFailedV1;
 import io.github.xfoundries.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort;
 import io.github.xfoundries.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort.PaymentStatusProjection;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.PaymentOutcome;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
+import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.huahill.jfoundry.application.inbox.InboxClaim;
 import io.huahill.jfoundry.application.inbox.InboxMessageStore;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;
@@ -28,6 +31,7 @@ class PaymentResultProjectorTest {
 
     private final InboxMessageStore inboxStore = mock(InboxMessageStore.class);
     private final PaymentStatusProjectionPort projectionPort = mock(PaymentStatusProjectionPort.class);
+    private final ReimbursementProcessPort reimbursementPort = mock(ReimbursementProcessPort.class);
     private final TransactionRunner transactions = new TransactionRunner() {
         @Override
         public <T> T call(TransactionOptions options, TransactionCallback<T> callback) {
@@ -35,7 +39,7 @@ class PaymentResultProjectorTest {
         }
     };
     private final PaymentResultProjector projector = new PaymentResultProjector(
-            new InboxTemplate(inboxStore, transactions), projectionPort);
+            new InboxTemplate(inboxStore, transactions), projectionPort, reimbursementPort);
 
     @Test
     void projectsPaidEventOnlyOnce() throws Exception {
@@ -54,6 +58,8 @@ class PaymentResultProjectorTest {
         verify(projectionPort).upsert(projection.capture());
         assertThat(projection.getValue().status()).isEqualTo("PAID");
         assertThat(projection.getValue().paymentReference()).isEqualTo("payment-1");
+        // A duplicate delivery is neither projected nor signalled again.
+        verify(reimbursementPort).signalPaymentResult(ExpenseClaimId.of("claim-1"), PaymentOutcome.PAID);
     }
 
     @Test
@@ -72,5 +78,6 @@ class PaymentResultProjectorTest {
         verify(projectionPort).upsert(projection.capture());
         assertThat(projection.getValue().status()).isEqualTo("FAILED");
         assertThat(projection.getValue().failureCode()).isEqualTo("LIMIT");
+        verify(reimbursementPort).signalPaymentResult(ExpenseClaimId.of("claim-1"), PaymentOutcome.FAILED);
     }
 }

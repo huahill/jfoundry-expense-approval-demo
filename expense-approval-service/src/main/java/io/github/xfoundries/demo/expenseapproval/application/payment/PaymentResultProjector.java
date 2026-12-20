@@ -8,6 +8,9 @@ import io.github.xfoundries.demo.contracts.ReimbursementPaidV1;
 import io.github.xfoundries.demo.contracts.ReimbursementPaymentFailedV1;
 import io.github.xfoundries.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort;
 import io.github.xfoundries.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort.PaymentStatusProjection;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.PaymentOutcome;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
+import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.huahill.jfoundry.application.inbox.InboxExecutionResult;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;
 
@@ -18,12 +21,15 @@ public class PaymentResultProjector {
 
     private final InboxTemplate inboxTemplate;
     private final PaymentStatusProjectionPort projectionPort;
+    private final ReimbursementProcessPort reimbursementPort;
 
     public PaymentResultProjector(
             InboxTemplate inboxTemplate,
-            PaymentStatusProjectionPort projectionPort) {
+            PaymentStatusProjectionPort projectionPort,
+            ReimbursementProcessPort reimbursementPort) {
         this.inboxTemplate = Objects.requireNonNull(inboxTemplate);
         this.projectionPort = Objects.requireNonNull(projectionPort);
+        this.reimbursementPort = Objects.requireNonNull(reimbursementPort);
     }
 
     public boolean projectPaid(EventEnvelope<ReimbursementPaidV1> event) throws Exception {
@@ -41,7 +47,11 @@ public class PaymentResultProjector {
     }
 
     private boolean project(String eventId, PaymentStatusProjection projection) throws Exception {
-        return inboxTemplate.executeOnce(
-                eventId, CONSUMER_NAME, () -> projectionPort.upsert(projection)) == InboxExecutionResult.PROCESSED;
+        return inboxTemplate.executeOnce(eventId, CONSUMER_NAME, () -> {
+            // The projection and the signal that continues the reimbursement commit together.
+            projectionPort.upsert(projection);
+            reimbursementPort.signalPaymentResult(
+                    ExpenseClaimId.of(projection.claimId()), PaymentOutcome.valueOf(projection.status()));
+        }) == InboxExecutionResult.PROCESSED;
     }
 }

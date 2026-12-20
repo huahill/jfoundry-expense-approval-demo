@@ -10,7 +10,6 @@ import java.util.Optional;
 
 import io.huahill.jfoundry.domain.entity.agg.BaseAggregateRoot;
 import io.huahill.jfoundry.domain.exception.DomainRuleViolationException;
-import io.huahill.jfoundry.domain.exception.DomainStateException;
 
 public final class ExpenseClaim extends BaseAggregateRoot<ExpenseClaim, ExpenseClaimId> {
 
@@ -106,13 +105,8 @@ public final class ExpenseClaim extends BaseAggregateRoot<ExpenseClaim, ExpenseC
     }
 
     public void submit(UserId actor, Instant now) {
-        requireState(ClaimState.DRAFT);
-        requireClaimant(actor);
-        if (items.isEmpty()) {
-            throw new DomainRuleViolationException("Expense claim must contain at least one item");
-        }
+        state = transition(ClaimEvent.SUBMIT, actor);
         financeApprovalRequired = total().isGreaterThan(APPROVAL_THRESHOLD);
-        state = ClaimState.PENDING_MANAGER;
         submittedAt = now;
         completedAt = null;
         updatedAt = now;
@@ -120,8 +114,7 @@ public final class ExpenseClaim extends BaseAggregateRoot<ExpenseClaim, ExpenseC
     }
 
     public void approveByManager(UserId actor, Instant now) {
-        validateManagerApproval(actor);
-        state = financeApprovalRequired ? ClaimState.PENDING_FINANCE : ClaimState.APPROVED;
+        state = transition(ClaimTransitions.managerApproval(financeApprovalRequired), actor);
         if (state == ClaimState.APPROVED) {
             completedAt = now;
             recordEvent(new ExpenseClaimApproved(id(), claimant, total(), now));
@@ -131,8 +124,7 @@ public final class ExpenseClaim extends BaseAggregateRoot<ExpenseClaim, ExpenseC
     }
 
     public void approveByFinance(UserId actor, Instant now) {
-        validateFinanceApproval(actor);
-        state = ClaimState.APPROVED;
+        state = transition(ClaimEvent.FINANCE_APPROVE, actor);
         completedAt = now;
         updatedAt = now;
         record(ClaimActionType.FINANCE_APPROVED, actor, null, now);
@@ -140,20 +132,14 @@ public final class ExpenseClaim extends BaseAggregateRoot<ExpenseClaim, ExpenseC
     }
 
     public void reject(UserId actor, RejectionReason reason, Instant now) {
-        if (state != ClaimState.PENDING_MANAGER && state != ClaimState.PENDING_FINANCE) {
-            throw new DomainStateException("Expense claim is not waiting for approval");
-        }
-        rejectSelfApproval(actor);
-        state = ClaimState.REJECTED;
+        state = transition(ClaimEvent.REJECT, actor);
         completedAt = now;
         updatedAt = now;
         record(ClaimActionType.REJECTED, actor, reason.value(), now);
     }
 
     public void reopen(UserId actor, Instant now) {
-        requireState(ClaimState.REJECTED);
-        requireClaimant(actor);
-        state = ClaimState.DRAFT;
+        state = transition(ClaimEvent.REOPEN, actor);
         submittedAt = null;
         completedAt = null;
         financeApprovalRequired = false;
@@ -162,11 +148,7 @@ public final class ExpenseClaim extends BaseAggregateRoot<ExpenseClaim, ExpenseC
     }
 
     public void withdraw(UserId actor, Instant now) {
-        if (state != ClaimState.PENDING_MANAGER && state != ClaimState.PENDING_FINANCE) {
-            throw new DomainStateException("Only a submitted expense claim can be withdrawn");
-        }
-        requireClaimant(actor);
-        state = ClaimState.WITHDRAWN;
+        state = transition(ClaimEvent.WITHDRAW, actor);
         completedAt = now;
         updatedAt = now;
         record(ClaimActionType.WITHDRAWN, actor, null, now);
@@ -223,37 +205,25 @@ public final class ExpenseClaim extends BaseAggregateRoot<ExpenseClaim, ExpenseC
     }
 
     public void validateManagerApproval(UserId actor) {
-        requireState(ClaimState.PENDING_MANAGER);
-        rejectSelfApproval(actor);
+        transition(ClaimTransitions.managerApproval(financeApprovalRequired), actor);
     }
 
     public void validateFinanceApproval(UserId actor) {
-        requireState(ClaimState.PENDING_FINANCE);
-        rejectSelfApproval(actor);
+        transition(ClaimEvent.FINANCE_APPROVE, actor);
     }
 
     private void requireEditableBy(UserId actor) {
-        requireState(ClaimState.DRAFT);
-        requireClaimant(actor);
+        transition(ClaimEvent.EDIT_ITEMS, actor);
     }
 
-    private void requireClaimant(UserId actor) {
-        if (!claimant.equals(actor)) {
-            throw new DomainRuleViolationException("Only the claimant can perform this action");
-        }
+    /// Resolves the event through the lifecycle table. An undefined edge is a state conflict and a
+    /// rejected guard is a rule violation; both carry a stable code.
+    private ClaimState transition(ClaimEvent event, UserId actor) {
+        return ClaimTransitions.LIFECYCLE.fire(state, event, facts(actor));
     }
 
-    private void rejectSelfApproval(UserId actor) {
-        if (claimant.equals(actor)) {
-            throw new DomainRuleViolationException("A claimant cannot approve or reject their own claim");
-        }
-    }
-
-    private void requireState(ClaimState required) {
-        if (state != required) {
-            throw new DomainStateException(
-                    "Expense claim must be " + required + " but is " + state);
-        }
+    private ClaimTransitions.ClaimFacts facts(UserId actor) {
+        return new ClaimTransitions.ClaimFacts(claimant.equals(actor), !items.isEmpty(), financeApprovalRequired);
     }
 
     private void record(ClaimActionType type, UserId actor, String reason, Instant now) {
