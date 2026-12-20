@@ -21,12 +21,15 @@ class PostgreSqlMigrationTest extends PostgreSqlIntegrationTest {
     JdbcTemplate jdbcTemplate;
 
     @Test
-    void appliesApplicationOwnedAggregateAndMessagingMigrations() {
-        assertThat(flyway.info().applied()).hasSize(2);
+    void appliesApplicationOwnedAggregateMessagingAndWorkflowMigrations() {
+        assertThat(flyway.info().applied()).hasSize(3);
         assertThat(tableExists("expense_claim")).isTrue();
         assertThat(tableExists("jfoundry_outbox_event")).isTrue();
         assertThat(tableExists("jfoundry_inbox_message")).isTrue();
         assertThat(tableExists("claim_payment_status")).isTrue();
+        assertThat(tableExists("jfoundry_workflow")).isTrue();
+        assertThat(tableExists("jfoundry_workflow_task_attempt")).isTrue();
+        assertThat(tableExists("claim_reimbursement")).isTrue();
     }
 
     private boolean tableExists(String tableName) {

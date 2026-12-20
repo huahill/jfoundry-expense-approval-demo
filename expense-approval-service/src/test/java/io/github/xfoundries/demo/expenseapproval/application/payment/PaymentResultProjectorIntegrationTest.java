@@ -6,7 +6,9 @@ import java.time.ZoneOffset;
 import io.github.xfoundries.demo.contracts.EventEnvelope;
 import io.github.xfoundries.demo.contracts.ReimbursementPaidV1;
 import io.github.xfoundries.demo.expenseapproval.application.payment.PaymentStatusProjectionStore;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementProcess;
 import io.github.xfoundries.demo.expenseapproval.boot.ExpenseApprovalApplication;
+import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.github.xfoundries.demo.expenseapproval.support.PostgreSqlIntegrationTest;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest(classes = ExpenseApprovalApplication.class)
 class PaymentResultProjectorIntegrationTest extends PostgreSqlIntegrationTest {
@@ -25,6 +31,7 @@ class PaymentResultProjectorIntegrationTest extends PostgreSqlIntegrationTest {
     @Autowired PaymentResultProjector projector;
     @Autowired InboxTemplate inboxTemplate;
     @Autowired PaymentStatusProjectionStore projectionStore;
+    @Autowired ReimbursementProcess reimbursementProcess;
     @Autowired JdbcTemplate jdbcTemplate;
 
     @Test
@@ -40,16 +47,20 @@ class PaymentResultProjectorIntegrationTest extends PostgreSqlIntegrationTest {
         assertThat(jdbcTemplate.queryForObject(
                 "select status from jfoundry_inbox_message where message_id = ?",
                 String.class, "paid-event")).isEqualTo("PROCESSED");
+        // The claim was approved without entering the reimbursement process; the result is only projected.
+        assertThat(reimbursementProcess.find(ExpenseClaimId.of("claim-paid"))).isEmpty();
     }
 
     @Test
     void failedProjectionIsRecordedAndCanBeRetried() throws Exception {
         insertApprovedClaim("claim-retry");
         EventEnvelope<ReimbursementPaidV1> event = paidEvent("retry-event", "claim-retry");
+        PaymentStatusProjectionStore failingStore = mock(PaymentStatusProjectionStore.class);
+        doThrow(new IllegalStateException("fail once")).when(failingStore).upsert(any());
+        when(failingStore.find(any()))
+                .thenAnswer(invocation -> projectionStore.find(invocation.getArgument(0)));
         PaymentResultProjector failingProjector = new PaymentResultProjector(
-                inboxTemplate, projection -> {
-                    throw new IllegalStateException("fail once");
-                });
+                inboxTemplate, failingStore, reimbursementProcess);
 
         assertThatThrownBy(() -> failingProjector.projectPaid(event))
                 .isInstanceOf(IllegalStateException.class)

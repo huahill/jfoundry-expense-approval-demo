@@ -82,17 +82,24 @@ class ExpenseApprovalAcceptanceTest extends PostgreSqlIntegrationTest {
     }
 
     @Test
-    void selfApprovalAndSkippedStageReturnBusinessProblems() {
+    void selfApprovalAndSkippedStageReturnBusinessProblems() throws Exception {
         String user = "employee-invalid";
         String id = createAndSubmit("invalid", user, "2000.01");
 
         ResponseEntity<String> selfApproval = post(
                 path(id, "manager-approval"), null, user, "MANAGER");
         assertStatus(selfApproval, HttpStatus.UNPROCESSABLE_CONTENT);
+        JsonNode problem = objectMapper.readTree(selfApproval.getBody());
+        // The domain raises a stable code; the message catalog turns it into caller-facing text.
+        assertThat(problem.path("code").asString()).isEqualTo("claim.approval.self_approval_forbidden");
+        assertThat(problem.path("detail").asString())
+                .isEqualTo("A claimant cannot approve or reject their own claim.");
 
         ResponseEntity<String> skippedFinance = post(
                 path(id, "finance-approval"), null, "finance-invalid", "FINANCE");
         assertStatus(skippedFinance, HttpStatus.CONFLICT);
+        assertThat(objectMapper.readTree(skippedFinance.getBody()).path("code").asString())
+                .isEqualTo("statemachine.transition.undefined");
     }
 
     private String createAndSubmit(String suffix, String user, String amount) {

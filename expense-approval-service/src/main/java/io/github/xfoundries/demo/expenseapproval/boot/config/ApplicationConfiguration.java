@@ -22,16 +22,22 @@ import io.github.xfoundries.demo.expenseapproval.application.approval.ApprovedEx
 import io.github.xfoundries.demo.expenseapproval.application.approval.ExpenseClaimApprovedExternalizer;
 import io.github.xfoundries.demo.expenseapproval.application.payment.PaymentResultProjector;
 import io.github.xfoundries.demo.expenseapproval.application.payment.PaymentStatusProjectionStore;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementOperationsService;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementProcess;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementRecordStore;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementTaskService;
 import io.github.xfoundries.demo.expenseapproval.application.claim.query.ExpenseClaimQueryService;
 import io.github.xfoundries.demo.expenseapproval.domain.model.Money;
 import io.github.xfoundries.demo.expenseapproval.domain.repository.ExpenseClaimRepository;
 import io.huahill.jfoundry.application.lock.LockExecutor;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;
 import io.huahill.jfoundry.application.transaction.TransactionRunner;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@EnableConfigurationProperties(ReimbursementProperties.class)
 public class ApplicationConfiguration {
 
     @Bean
@@ -87,12 +93,14 @@ public class ApplicationConfiguration {
     FinalApprovalCoordinator finalApprovalCoordinator(
             ExpenseClaimRepository repository,
             ApprovedExpenseAmountReader approvedExpenseAmountReader,
+            ReimbursementProcess reimbursementProcess,
             LockExecutor lockExecutor,
             TransactionRunner transactionRunner,
             Clock applicationClock) {
         return new FinalApprovalCoordinator(
                 repository,
                 approvedExpenseAmountReader,
+                reimbursementProcess,
                 new MonthlyExpenseLimitPolicy(Money.cny("10000.00")),
                 lockExecutor,
                 transactionRunner,
@@ -129,7 +137,26 @@ public class ApplicationConfiguration {
     @Bean
     PaymentResultProjector paymentResultProjector(
             InboxTemplate inboxTemplate,
-            PaymentStatusProjectionStore projectionStore) {
-        return new PaymentResultProjector(inboxTemplate, projectionStore);
+            PaymentStatusProjectionStore projectionStore,
+            ReimbursementProcess reimbursementProcess) {
+        return new PaymentResultProjector(inboxTemplate, projectionStore, reimbursementProcess);
+    }
+
+    @Bean
+    ReimbursementTaskService reimbursementTaskService(
+            PaymentStatusProjectionStore projectionStore,
+            ReimbursementRecordStore reimbursementRecordStore,
+            ReimbursementProperties reimbursementProperties,
+            Clock applicationClock) {
+        return new ReimbursementTaskService(
+                projectionStore,
+                reimbursementRecordStore,
+                reimbursementProperties.paymentResultTimeout(),
+                applicationClock);
+    }
+
+    @Bean
+    ReimbursementOperationsService reimbursementOperations(ReimbursementProcess reimbursementProcess) {
+        return new ReimbursementOperationsService(reimbursementProcess);
     }
 }

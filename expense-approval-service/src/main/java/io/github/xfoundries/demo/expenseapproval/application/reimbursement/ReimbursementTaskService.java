@@ -1,0 +1,60 @@
+package io.github.xfoundries.demo.expenseapproval.application.reimbursement;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Objects;
+import java.util.Optional;
+
+import io.github.xfoundries.demo.expenseapproval.application.payment.PaymentStatusProjectionStore;
+import io.github.xfoundries.demo.expenseapproval.application.payment.PaymentStatusProjectionStore.PaymentStatusProjection;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementWait.Pending;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementWait.ResultAvailable;
+import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaimId;
+import io.huahill.jfoundry.application.ApplicationService;
+
+/// The business meaning of the two reimbursement steps. The workflow engine decides when a step
+/// runs; this service decides what it does. It does not talk to the engine itself, so the engine
+/// can be built with handlers that call it.
+@ApplicationService
+public class ReimbursementTaskService implements ReimbursementTasks {
+
+    private final PaymentStatusProjectionStore paymentStatusStore;
+    private final ReimbursementRecordStore recordStore;
+    private final Duration paymentResultTimeout;
+    private final Clock clock;
+
+    public ReimbursementTaskService(
+            PaymentStatusProjectionStore paymentStatusStore,
+            ReimbursementRecordStore recordStore,
+            Duration paymentResultTimeout,
+            Clock clock) {
+        this.paymentStatusStore = Objects.requireNonNull(paymentStatusStore);
+        this.recordStore = Objects.requireNonNull(recordStore);
+        this.paymentResultTimeout = Objects.requireNonNull(paymentResultTimeout);
+        this.clock = Objects.requireNonNull(clock);
+    }
+
+    /// A result that arrived before this step ran completes the wait immediately. That covers a
+    /// payment result the workflow was not waiting for yet.
+    @Override
+    public ReimbursementWait awaitPaymentResult(ExpenseClaimId claimId) {
+        return paymentResult(claimId)
+                .map(projection -> (ReimbursementWait) new ResultAvailable(
+                        PaymentOutcome.valueOf(projection.status())))
+                .orElseGet(() -> new Pending(paymentResultTimeout));
+    }
+
+    /// The payment projection is the record of the result, so the settlement reads it from there
+    /// instead of relying on the workflow to carry it between the two steps.
+    @Override
+    public void settle(ExpenseClaimId claimId) {
+        PaymentStatusProjection result = paymentResult(claimId).orElseThrow(() ->
+                new IllegalStateException("Reimbursement of claim " + claimId.value()
+                        + " cannot be settled without a payment result"));
+        recordStore.settle(claimId, PaymentOutcome.valueOf(result.status()), clock.instant());
+    }
+
+    private Optional<PaymentStatusProjection> paymentResult(ExpenseClaimId claimId) {
+        return paymentStatusStore.find(claimId.value());
+    }
+}

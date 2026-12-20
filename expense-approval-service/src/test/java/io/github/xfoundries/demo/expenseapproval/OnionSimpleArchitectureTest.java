@@ -6,6 +6,8 @@ import com.tngtech.archunit.junit.ArchTests;
 import com.tngtech.archunit.lang.ArchRule;
 import io.github.xfoundries.demo.expenseapproval.application.approval.ApprovedExpenseAmountReader;
 import io.github.xfoundries.demo.expenseapproval.application.payment.PaymentStatusProjectionStore;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementProcess;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementRecordStore;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import io.huahill.jfoundry.test.archunit.JFoundryRules;
 
@@ -36,6 +38,16 @@ class OnionSimpleArchitectureTest {
     static final ArchRule approvedExpenseAmountReadersBelongToLookupInfrastructure = classes()
             .that().implement(ApprovedExpenseAmountReader.class)
             .should().resideInAPackage("..infrastructure.lookup..");
+
+    @ArchTest
+    static final ArchRule reimbursementProcessesBelongToWorkflowInfrastructure = classes()
+            .that().implement(ReimbursementProcess.class)
+            .should().resideInAPackage("..infrastructure.workflow..");
+
+    @ArchTest
+    static final ArchRule reimbursementRecordStoresBelongToReimbursementInfrastructure = classes()
+            .that().implement(ReimbursementRecordStore.class)
+            .should().resideInAPackage("..infrastructure.reimbursement..");
 
     @ArchTest
     static final ArchRule onionDoesNotUseFixedClaimCommandDispatchers = noClasses()

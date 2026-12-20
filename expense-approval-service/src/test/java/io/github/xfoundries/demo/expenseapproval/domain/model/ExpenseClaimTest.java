@@ -7,6 +7,7 @@ import java.util.Arrays;
 
 import io.huahill.jfoundry.domain.exception.DomainRuleViolationException;
 import io.huahill.jfoundry.domain.exception.DomainStateException;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,8 +50,8 @@ class ExpenseClaimTest {
         ExpenseClaim claim = draft();
 
         assertThatThrownBy(() -> claim.addItem(OTHER_EMPLOYEE, item("10.00"), NOW))
-                .isInstanceOf(DomainRuleViolationException.class)
-                .hasMessageContaining("claimant");
+                .isInstanceOfSatisfying(DomainRuleViolationException.class, failure ->
+                        assertThat(failure.problemCode()).contains(ClaimTransitions.CLAIMANT_ONLY));
     }
 
     @Test
@@ -58,8 +59,8 @@ class ExpenseClaimTest {
         ExpenseClaim claim = draft();
 
         assertThatThrownBy(() -> claim.submit(EMPLOYEE, NOW.plusSeconds(1)))
-                .isInstanceOf(DomainRuleViolationException.class)
-                .hasMessageContaining("item");
+                .isInstanceOfSatisfying(DomainRuleViolationException.class, failure ->
+                        assertThat(failure.problemCode()).contains(ClaimTransitions.ITEM_REQUIRED));
     }
 
     @Test
@@ -148,20 +149,19 @@ class ExpenseClaimTest {
         ExpenseClaim claim = submitted("100.00");
 
         assertThatThrownBy(() -> claim.approveByManager(EMPLOYEE, NOW.plusSeconds(2)))
-                .isInstanceOf(DomainRuleViolationException.class)
-                .hasMessageContaining("own claim");
+                .isInstanceOfSatisfying(DomainRuleViolationException.class, failure ->
+                        assertThat(failure.problemCode())
+                                .contains(ClaimTransitions.SELF_APPROVAL_FORBIDDEN));
     }
 
     @Test
     void approvalStagesCannotBeSkippedOrRepeated() {
         ExpenseClaim claim = submitted("2000.01");
 
-        assertThatThrownBy(() -> claim.approveByFinance(FINANCE, NOW.plusSeconds(2)))
-                .isInstanceOf(DomainStateException.class);
+        assertUndefinedTransition(() -> claim.approveByFinance(FINANCE, NOW.plusSeconds(2)));
 
         claim.approveByManager(MANAGER, NOW.plusSeconds(2));
-        assertThatThrownBy(() -> claim.approveByManager(MANAGER, NOW.plusSeconds(3)))
-                .isInstanceOf(DomainStateException.class);
+        assertUndefinedTransition(() -> claim.approveByManager(MANAGER, NOW.plusSeconds(3)));
     }
 
     @Test
@@ -171,10 +171,14 @@ class ExpenseClaimTest {
         ExpenseClaim withdrawn = submitted("100.00");
         withdrawn.withdraw(EMPLOYEE, NOW.plusSeconds(2));
 
-        assertThatThrownBy(() -> approved.reopen(EMPLOYEE, NOW.plusSeconds(3)))
-                .isInstanceOf(DomainStateException.class);
-        assertThatThrownBy(() -> withdrawn.submit(EMPLOYEE, NOW.plusSeconds(3)))
-                .isInstanceOf(DomainStateException.class);
+        assertUndefinedTransition(() -> approved.reopen(EMPLOYEE, NOW.plusSeconds(3)));
+        assertUndefinedTransition(() -> withdrawn.submit(EMPLOYEE, NOW.plusSeconds(3)));
+    }
+
+    private static void assertUndefinedTransition(ThrowingCallable action) {
+        assertThatThrownBy(action)
+                .isInstanceOfSatisfying(DomainStateException.class, failure ->
+                        assertThat(failure.problemCode()).contains("statemachine.transition.undefined"));
     }
 
     private static ExpenseClaim draft() {

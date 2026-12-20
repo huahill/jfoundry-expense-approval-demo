@@ -7,6 +7,9 @@ import io.github.xfoundries.demo.contracts.ReimbursementPaidV1;
 import io.github.xfoundries.demo.contracts.ReimbursementPaymentFailedV1;
 import io.github.xfoundries.demo.expenseapproval.application.payment.PaymentStatusProjectionStore;
 import io.github.xfoundries.demo.expenseapproval.application.payment.PaymentStatusProjectionStore.PaymentStatusProjection;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.PaymentOutcome;
+import io.github.xfoundries.demo.expenseapproval.application.reimbursement.ReimbursementProcess;
+import io.github.xfoundries.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.huahill.jfoundry.application.inbox.InboxClaim;
 import io.huahill.jfoundry.application.inbox.InboxMessageStore;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;
@@ -28,6 +31,7 @@ class PaymentResultProjectorTest {
 
     private final InboxMessageStore inboxStore = mock(InboxMessageStore.class);
     private final PaymentStatusProjectionStore projectionStore = mock(PaymentStatusProjectionStore.class);
+    private final ReimbursementProcess reimbursementProcess = mock(ReimbursementProcess.class);
     private final TransactionRunner transactions = new TransactionRunner() {
         @Override
         public <T> T call(TransactionOptions options, TransactionCallback<T> callback) {
@@ -35,7 +39,7 @@ class PaymentResultProjectorTest {
         }
     };
     private final PaymentResultProjector projector = new PaymentResultProjector(
-            new InboxTemplate(inboxStore, transactions), projectionStore);
+            new InboxTemplate(inboxStore, transactions), projectionStore, reimbursementProcess);
 
     @Test
     void projectsPaidEventOnlyOnce() throws Exception {
@@ -54,6 +58,8 @@ class PaymentResultProjectorTest {
         verify(projectionStore).upsert(projection.capture());
         assertThat(projection.getValue().status()).isEqualTo("PAID");
         assertThat(projection.getValue().paymentReference()).isEqualTo("payment-1");
+        // A duplicate delivery is neither projected nor signalled again.
+        verify(reimbursementProcess).signalPaymentResult(ExpenseClaimId.of("claim-1"), PaymentOutcome.PAID);
     }
 
     @Test
@@ -72,5 +78,6 @@ class PaymentResultProjectorTest {
         verify(projectionStore).upsert(projection.capture());
         assertThat(projection.getValue().status()).isEqualTo("FAILED");
         assertThat(projection.getValue().failureCode()).isEqualTo("LIMIT");
+        verify(reimbursementProcess).signalPaymentResult(ExpenseClaimId.of("claim-1"), PaymentOutcome.FAILED);
     }
 }
