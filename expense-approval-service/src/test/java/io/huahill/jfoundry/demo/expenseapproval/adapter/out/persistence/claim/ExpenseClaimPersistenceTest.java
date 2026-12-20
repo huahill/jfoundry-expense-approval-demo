@@ -22,7 +22,7 @@ import io.huahill.jfoundry.demo.expenseapproval.support.ApplicationBoundaryTestC
 import io.huahill.jfoundry.demo.expenseapproval.support.TestApplicationBoundary;
 import org.springframework.dao.DuplicateKeyException;
 import io.huahill.jfoundry.application.exception.ConflictException;
-import io.huahill.jfoundry.demo.expenseapproval.boot.ExpenseApprovalApplication;
+import io.huahill.jfoundry.demo.boot.ExpenseApprovalApplication;
 import io.huahill.jfoundry.demo.expenseapproval.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

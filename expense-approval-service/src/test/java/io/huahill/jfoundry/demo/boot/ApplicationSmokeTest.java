@@ -1,4 +1,4 @@
-package io.huahill.jfoundry.demo.expenseapproval.boot;
+package io.huahill.jfoundry.demo.boot;
 
 import javax.sql.DataSource;
 

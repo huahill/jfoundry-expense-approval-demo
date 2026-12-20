@@ -1,4 +1,4 @@
-package io.huahill.jfoundry.demo.expenseapproval.boot;
+package io.huahill.jfoundry.demo.boot;
 
 import io.huahill.jfoundry.demo.contracts.EventEnvelope;
 import io.huahill.jfoundry.demo.contracts.ExpenseClaimApprovedV1;
