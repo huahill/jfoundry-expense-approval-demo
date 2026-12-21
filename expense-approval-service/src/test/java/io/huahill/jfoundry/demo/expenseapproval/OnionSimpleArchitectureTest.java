@@ -149,6 +149,14 @@ class OnionSimpleArchitectureTest {
     }
 
     @ArchTest
+    static void analysisHoldsSourceClassesOnly(JavaClasses classes) {
+        // A native build leaves generated classes in the output directory; the import options skip them.
+        assertThat(classes).noneMatch(javaClass -> javaClass.getSimpleName().contains("$$SpringCGLIB$$")
+                || javaClass.getSimpleName().contains("__Bean")
+                || javaClass.getSimpleName().endsWith("__ApplicationContextInitializer"));
+    }
+
+    @ArchTest
     static void runtimeNeutralityScopeIsTheProductionCore(JavaClasses classes) {
         JavaClasses core = classes.that(JavaClass.Predicates.resideInAnyPackage(
                 "..expenseapproval.application..", "..expenseapproval.domain.."));
