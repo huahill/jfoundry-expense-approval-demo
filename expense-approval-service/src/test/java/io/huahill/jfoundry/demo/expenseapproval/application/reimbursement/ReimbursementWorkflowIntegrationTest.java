@@ -23,7 +23,7 @@ import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.App
 import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
 import io.huahill.jfoundry.demo.expenseapproval.application.payment.PaymentResultProjector;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementOperations;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementPlan;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.PaymentOutcome;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.ReimbursementRecord;

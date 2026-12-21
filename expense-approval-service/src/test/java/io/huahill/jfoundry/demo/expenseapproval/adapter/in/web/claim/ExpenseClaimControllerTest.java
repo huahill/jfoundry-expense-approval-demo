@@ -14,7 +14,7 @@ import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.port.in.
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.failure.ClaimAccessDeniedException;
 import io.huahill.jfoundry.demo.boot.ExpenseApprovalApplication;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimState;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.support.PostgreSqlIntegrationTest;
 import io.huahill.jfoundry.application.exception.NotFoundException;
 import io.huahill.jfoundry.domain.exception.DomainRuleViolationException;

@@ -1,7 +1,6 @@
-package io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in;
+package io.huahill.jfoundry.demo.expenseapproval.application.claim.view;
 
-/// The id of an expense claim as the inbound contracts of the claim name it. The handlers
-/// translate it into the domain identifier, so a driving adapter never needs a domain type.
+/// Claim identifier shared by use cases and reimbursement views in both port directions.
 public record ClaimId(String value) {
 
     public ClaimId {

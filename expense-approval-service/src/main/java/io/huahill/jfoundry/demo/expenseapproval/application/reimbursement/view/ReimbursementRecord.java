@@ -2,7 +2,7 @@ package io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view;
 
 import java.time.Instant;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 
 /// The reimbursement of one approved claim and where its workflow stands.
 public record ReimbursementRecord(

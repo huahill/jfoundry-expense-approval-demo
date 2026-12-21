@@ -6,7 +6,7 @@ import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.Cla
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.PageQuery;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.PageResult;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimState;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 @PrimaryPort

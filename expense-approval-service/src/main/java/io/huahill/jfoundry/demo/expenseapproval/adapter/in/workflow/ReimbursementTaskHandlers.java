@@ -6,7 +6,7 @@ import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.i
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementTasks;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementWait.Pending;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementWait.ResultAvailable;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 import io.huahill.jfoundry.application.workflow.Handlers;
 import io.huahill.jfoundry.application.workflow.TaskResult;
 import io.huahill.jfoundry.domain.workflow.ContextKey;

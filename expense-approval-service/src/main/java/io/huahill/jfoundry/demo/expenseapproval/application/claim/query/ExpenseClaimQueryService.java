@@ -1,6 +1,6 @@
 package io.huahill.jfoundry.demo.expenseapproval.application.claim.query;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.failure.ClaimAccessDeniedException;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.port.in.ExpenseClaimQueryUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.port.out.ExpenseClaimViewPort;

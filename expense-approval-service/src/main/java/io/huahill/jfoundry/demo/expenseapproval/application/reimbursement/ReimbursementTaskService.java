@@ -14,7 +14,7 @@ import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.i
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.PaymentOutcome;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementRecordPort;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 import io.huahill.jfoundry.application.ApplicationService;
 
 /// The business meaning of the two reimbursement steps. The workflow engine decides when a step

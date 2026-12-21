@@ -7,7 +7,7 @@ import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.i
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.ReimbursementRecord;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 import io.huahill.jfoundry.application.ApplicationService;
 
 /// Operator access to the reimbursement process. Unlike the task service, it may depend on the

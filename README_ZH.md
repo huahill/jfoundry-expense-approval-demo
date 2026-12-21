@@ -60,7 +60,8 @@ expenseapproval
 ├── domain                    聚合、值对象、Repository、状态机与领域策略
 ├── application
 │   ├── claim/command         命令处理器；port/in 放置命令 Primary Port 及其命令对象
-│   ├── claim/port            入站契约使用的标识（ClaimId、ItemId）
+│   ├── claim/port            入站契约的明细标识（ItemId）
+│   ├── claim/view            共享的报销单标识（ClaimId）
 │   ├── claim/query           查询服务；port/in、port/out、view 中的读模型、failure 中的失败类型
 │   ├── approval              审批路径、月度额度锁、终审执行；port/out
 │   ├── payment               支付结果投影；port/in 供 Kafka 监听器使用，port/out 对接持久化
@@ -91,8 +92,8 @@ DDD 规则。本分支选择 `adapter.in/out` 包约定；`adapter.primary/secon
 领域类型。入站契约拥有自己的词汇——`ClaimId`、`ItemId`、`ExpenseCategory`、`ApprovalActor` 以及
 `ClaimViews` 中的状态——由命令处理器和服务把它们翻译成领域类型。`ClaimViews` 位于中立的
 `application.claim.query.view`，因为入站与出站查询契约都会使用它；`ReimbursementRecord` 与
-`PaymentOutcome` 出于同样的原因位于 `application.reimbursement.view`。它们都归 application 的
-业务能力所有，不归任一 Port 方向，也不属于领域模型或 Adapter 实现。
+`PaymentOutcome` 出于同样的原因位于 `application.reimbursement.view`。共享的报销单标识 `ClaimId` 位于
+`application.claim.view`。仅供报销记录端口使用的 `ReimbursementEntry` 则放在 `application.reimbursement.port.out`。
 
 各机制承担不同职责：
 
@@ -218,11 +219,15 @@ PostgreSQL 模板，由 `V3__workflow_and_reimbursement.sql` 安装。
 Hexagonal 规则组合起来，为 Port-only 的入站访问策略启用 jfoundry 的单元结构规则，并加入两条
 项目规则。项目可能违反的每条规则都配有 `…Fixture` 反例：应用核心保持运行时中立
 （`application` 与 `domain` 中不得出现 Spring、Jakarta、MyBatis-Plus、Quarkus、Helidon 类型），
-单元不得依赖组合根，驱动适配器只引用入站契约，入站契约不依赖应用内部，每个应用包都声明
+单元不得依赖组合根，驱动适配器只引用入站契约，入站契约在单元内只依赖契约包，
+共享视图独立于两个方向的端口。每个应用核心包都声明
 `@Application`，应用服务的构造参数不超过七个。这些决策记录在 `AGENTS.md` 与
 `docs/domain-architecture/` 中。
 
-构建示例前，先安装本地 jfoundry 检出：
+端口反例测试依赖 [jFoundry #379](https://github.com/huahill/jfoundry/pull/379) 中的入站契约检查。
+请使用包含这项改动的源码。较早的快照可能允许端口返回领域标识符，导致反例测试失败。
+
+构建示例前，先安装本地 jfoundry 源码。
 
 ```bash
 cd /Users/huangxiao/Workspace/mine/jfoundry

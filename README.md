@@ -68,7 +68,8 @@ expenseapproval
 ├── domain                    aggregate, value objects, Repository, state machine, domain policy
 ├── application
 │   ├── claim/command         command handlers; port/in holds the primary command Ports and their commands
-│   ├── claim/port            the ids of the inbound contract (ClaimId, ItemId)
+│   ├── claim/port            inbound item identifier (ItemId)
+│   ├── claim/view            shared claim identifier (ClaimId)
 │   ├── claim/query           query service; port/in, port/out, read models in view, failures in failure
 │   ├── approval              approval path, monthly-limit guard and final-approval executor; port/out
 │   ├── payment               payment-result projection; port/in for the Kafka listener, port/out
@@ -102,9 +103,9 @@ they expose, never an application service or a domain type. The contract owns it
 `ClaimId`, `ItemId`, `ExpenseCategory`, `ApprovalActor` and the state in `ClaimViews` — and the
 command handlers and services translate it into the domain types. `ClaimViews` belongs to the
 neutral `application.claim.query.view` package because both inbound and outbound query contracts
-use it; `ReimbursementRecord` and `PaymentOutcome` sit in `application.reimbursement.view` for the
-same reason. Both are owned by the application capability, not by either Port direction, the domain
-model, or an adapter implementation.
+use it. The same principle puts `ReimbursementRecord` and `PaymentOutcome` in
+`application.reimbursement.view` and their shared claim identifier in `application.claim.view`.
+The record port alone owns `ReimbursementEntry`, so it stays in `application.reimbursement.port.out`.
 
 Each mechanism has a distinct responsibility:
 
@@ -248,12 +249,18 @@ unit-aware Hexagonal rules, enables jFoundry's unit-structure rules for the port
 policy, and adds two project rules. Each rule that the project can break has a `…Fixture`
 counterexample: the application core stays runtime neutral (no Spring, Jakarta, MyBatis-Plus,
 Quarkus, or Helidon type in `application` or `domain`), the unit does not depend on the composition
-root, driving adapters name only the inbound contract, the inbound contract stays out of
-application internals, every application package declares `@Application`, and application services
+root, driving adapters name only the inbound contract, shared views remain independent of both port directions,
+and the inbound contract uses only contract packages within the unit. Every application-core
+package declares `@Application`, and application services
 take at most seven constructor parameters. `AGENTS.md` and `docs/domain-architecture/` record these
 decisions.
 
-Install the local jfoundry checkout before building the demo:
+The port counterexample requires the inbound contract check from
+[jFoundry #379](https://github.com/huahill/jfoundry/pull/379). Use a checkout that includes
+that change. An older snapshot can accept a port returning a domain identifier and fail the
+counterexample test.
+
+Install the local jfoundry checkout before building the demo.
 
 ```bash
 cd /Users/huangxiao/Workspace/mine/jfoundry
