@@ -23,7 +23,7 @@
   "producer": {
     "skill": "domain-architecture-workflow",
     "plugin_version": "0.13.1",
-    "generated_at": "2026-12-21T01:19:51+08:00"
+    "generated_at": "2026-12-21T09:11:50+08:00"
   },
   "phases": [
     {
@@ -194,7 +194,7 @@
       "phase": "architecture-guidance",
       "kind": "result",
       "path": "docs/domain-architecture/03-architecture-guidance.md",
-      "content_digest": "sha256:0f676f1307ea3982cc52a3c9a6df3fc33ac4fe768a5131d9e504edc8cd8ff9db",
+      "content_digest": "sha256:b6df0c8d6b8e082b7bae4fee17f2ae473b71337b4e2abf716fe0848ed38b92cb",
       "status": "active",
       "classification": "public",
       "redaction_required": false

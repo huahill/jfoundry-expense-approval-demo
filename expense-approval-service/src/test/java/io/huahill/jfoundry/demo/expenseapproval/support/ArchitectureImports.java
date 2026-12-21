@@ -9,9 +9,13 @@ public final class ArchitectureImports {
     private ArchitectureImports() {
     }
 
-    /// Whether a location holds a proxy that Spring's CGLIB generated and left behind.
-    static boolean isGeneratedProxy(Location location) {
-        return location.contains("$$SpringCGLIB$$") || location.contains("$$EnhancerBySpringCGLIB$$");
+    /// Whether a location holds a class that Spring's AOT processing generated: a CGLIB proxy, or
+    /// one of the bean definition and registration classes it writes next to the source class.
+    static boolean isGeneratedByAot(Location location) {
+        return location.contains("$$SpringCGLIB$$")
+                || location.contains("$$EnhancerBySpringCGLIB$$")
+                || location.contains("__Bean")
+                || location.contains("__ApplicationContextInitializer");
     }
 
     /// Whether a location holds one of the `…Fixture` counterexample classes of the test tree.
@@ -21,13 +25,13 @@ public final class ArchitectureImports {
 
     /// Production classes only: the analysis scope of the `@ArchTest` rules.
     /// Test classes stay out because the fixtures deliberately break the rules.
-    /// The native build leaves the proxies that Spring's AOT processing generated as class files in
+    /// The native build leaves the classes that Spring's AOT processing generated as class files in
     /// the output directory; they are build output, not source, so the rules ignore them.
     public static final class ProductionOnly implements ImportOption {
 
         @Override
         public boolean includes(Location location) {
-            return ImportOption.Predefined.DO_NOT_INCLUDE_TESTS.includes(location) && !isGeneratedProxy(location);
+            return ImportOption.Predefined.DO_NOT_INCLUDE_TESTS.includes(location) && !isGeneratedByAot(location);
         }
     }
 
@@ -36,7 +40,7 @@ public final class ArchitectureImports {
 
         @Override
         public boolean includes(Location location) {
-            return !isGeneratedProxy(location)
+            return !isGeneratedByAot(location)
                     && (ImportOption.Predefined.DO_NOT_INCLUDE_TESTS.includes(location) || isFixture(location));
         }
     }
