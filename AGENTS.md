@@ -89,9 +89,9 @@ scripts/native-acceptance.sh -o             # Native Image build and native end-
 `mvn test` without `-pl` runs every module except `end-to-end-tests`. Install the jFoundry checkout
 into the local repository first; see "Prerequisites" in `README.md`.
 
-The native build leaves AOT output in `target/classes`: class files named `*$$SpringCGLIB$$*` and
-`*__Bean*`. The architecture test ignores them, but run `clean` before packaging for a JVM
-deployment.
+The native build leaves AOT output in `target/classes`: class files named `*$$SpringCGLIB$$*`,
+`*__Bean*` and `*__ApplicationContextInitializer*`. The architecture test ignores them, but run
+`clean` before packaging for a JVM deployment.
 
 ## Style
 
