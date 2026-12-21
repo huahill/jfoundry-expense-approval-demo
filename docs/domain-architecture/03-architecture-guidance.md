@@ -20,7 +20,9 @@ Rejected: Onion Simple, which the `onion/mybatis-plus` branch validates separate
 
 - `domain` depends on nothing but the JDK and jFoundry's domain contracts.
 - `application` depends on `domain` and on jFoundry's runtime-neutral contracts.
-- `adapter.in` names primary ports and the models those ports reach: commands, views and failures.
+- `adapter.in` is meant to name primary ports and the models those ports reach: commands, views and
+  failures. Eight of its classes name other types of the unit today; see Documented Exceptions and
+  Risks.
 - `adapter.out` implements the secondary ports and owns persistence, broker, cache and workflow
   engine types.
 - Code outside the unit, today only the composition root `io.huahill.jfoundry.demo.boot`, may name
@@ -28,8 +30,11 @@ Rejected: Onion Simple, which the `onion/mybatis-plus` branch validates separate
 
 ## Responsibility Boundaries
 
-- **Inbound access policy**: a driving adapter names a primary port and its contract models; it does
-  not name an application service, a domain type or a secondary port.
+- **Inbound access policy (proposed, not decided and not enforced)**: a driving adapter names a
+  primary port and its contract models; it does not name an application service, a domain type or a
+  secondary port. Most of the code follows this, eight driving-adapter classes do not, and no rule
+  checks it. Whether the code moves to this policy, or the record names direct application access
+  instead, is the first open question.
 - **Outbound ownership**: each capability owns its secondary ports in `port.out`; the adapter that
   fulfils a port lives in the matching `adapter.out` package.
 - **Composition root**: `boot` constructs beans and holds the runtime configuration. It holds no
@@ -98,14 +103,19 @@ conventions are jFoundry conventions.
 ## Documented Exceptions and Risks
 
 - jMolecules' optional unit-structure rules (`JFoundryRules.hexagonalUnitStructure`) are not
-  adopted. They report violations of three kinds: the inbound contract of the query side reaches
-  application internals, application packages lack `@Application`, and `FinalApprovalCoordinator`
-  has nine constructor parameters (31 violations on `hexagonal/mybatis-plus`).
+  adopted. On `hexagonal/jpa` in a clean tree they report 29 violations of four kinds. Eight
+  driving-adapter classes name types of the unit outside its inbound contract: the Kafka listener
+  calls the `PaymentResultProjector` application service, and the web adapter names command objects,
+  identity types and domain types (8). The inbound contract of the command, query and reimbursement
+  ports reaches application internals (13). Application packages lack `@Application` (7).
+  `FinalApprovalCoordinator` has nine constructor parameters (1).
 - A type without a role is invisible to the role rules. The unit boundary rule still covers it,
   because it is package based.
 
 ## Open Questions
 
-- Adopt the unit-structure rules (port-only inbound policy, `@Application` on every application
-  package, at most seven constructor parameters), or keep them out of the demo?
+- Inbound access policy: move the code to the port-only policy and adopt the unit-structure rules
+  (`@Application` on every application package and at most seven constructor parameters included),
+  record direct application access instead and adopt only the rules that do not depend on that
+  policy, or keep all of them out of the demo?
 - The adapter-placement rules have no counterexample fixtures yet.

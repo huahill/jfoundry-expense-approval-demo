@@ -42,7 +42,7 @@
 
 ## Open Questions
 
-- Adopt jFoundry's unit-structure rules (port-only inbound access, a role on every application package, at most seven constructor parameters), or keep them out of the demo?
+- Inbound access policy: move the code to port-only access and adopt jFoundry's unit-structure rules (a role on every application package and at most seven constructor parameters included), record direct application access instead and adopt only the rules that do not depend on that policy, or keep all of them out of the demo?
 - The adapter placement rules have no counterexample fixtures yet.
 - Whether a withdrawn claim may return to DRAFT is not stated; the transition table says no.
 
