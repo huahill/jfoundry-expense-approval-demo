@@ -3,7 +3,7 @@ package io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.
 import java.util.Optional;
 
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.ReimbursementRecord;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 /// What an operator or a query can do with the reimbursement of an approved claim.

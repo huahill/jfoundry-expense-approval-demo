@@ -14,7 +14,7 @@ import java.util.List;
 import io.huahill.jfoundry.demo.expenseapproval.application.approval.port.out.ApprovedExpenseAmountPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByFinanceCommand;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByManagerCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalActor;
 import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;

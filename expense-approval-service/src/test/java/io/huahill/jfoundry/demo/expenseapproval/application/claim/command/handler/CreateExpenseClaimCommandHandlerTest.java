@@ -8,7 +8,7 @@ import java.time.ZoneOffset;
 import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalActor;
 import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.CreateExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.view.ClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaim;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;

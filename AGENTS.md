@@ -53,9 +53,10 @@ branch and push with a fast-forward. These demos use no pull requests and no mer
   excluded (`JFoundryRules.hexagonal(options)`): outside code may name the unit's primary ports
   only.
 - The structure of the unit (`JFoundryRules.hexagonalUnitStructure`): driving adapters depend on the
-  unit through its inbound contract only, the inbound contract depends on no application-core
-  package, every application-core package declares `@Application`, application services take at most
-  seven constructor parameters, and nothing in the unit depends on `boot`.
+  unit through its inbound contract only, the contract uses only contract packages within the unit,
+  shared views are independent of both port directions, and every application-core package declares
+  `@Application`. Application services take at most seven constructor parameters. Nothing in the unit
+  depends on `boot`.
 - Project rules: the application core stays runtime neutral (no Spring, Jakarta, MyBatis-Plus,
   Quarkus or Helidon type in `application` and `domain`), the unit never depends on `boot`, and each
   adapter sits in its `adapter.in` or `adapter.out` package.
@@ -81,7 +82,8 @@ When adding code:
   responsibility rather than with a parameter object.
 - A new outbound need is a secondary port (`@SecondaryPort`) in `port.out`, with its adapter in the
   matching `adapter.out` package. A model that an inbound and an outbound port share lives in the
-  capability's `view` package.
+  capability's `view` package, including shared field types. Keep the port annotation on the
+  interface. Also annotate a homogeneous `port.out` package to cover its port-specific records.
 - Runtime types (Spring, Jakarta, JPA, Kafka, Redisson, the workflow engine) belong in adapters or
   in `boot`. jFoundry contracts such as `TransactionRunner`, `LockExecutor` and `InboxTemplate` are
   runtime neutral.

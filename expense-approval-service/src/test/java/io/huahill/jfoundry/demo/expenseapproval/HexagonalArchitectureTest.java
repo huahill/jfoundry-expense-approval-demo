@@ -19,9 +19,11 @@ import io.huahill.jfoundry.demo.expenseapproval.application.RuntimeLeakingApplic
 import io.huahill.jfoundry.demo.expenseapproval.application.approval.WideApplicationServiceFixture;
 import io.huahill.jfoundry.demo.expenseapproval.application.approval.port.out.ApprovedExpenseAmountPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.PortNamingInternalsFixture;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.PortReturningDomainIdFixture;
 import io.huahill.jfoundry.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementRecordPort;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.DirectionalViewFixture;
 import io.huahill.jfoundry.demo.expenseapproval.application.unmarked.ApplicationPackageWithoutRoleFixture;
 import io.huahill.jfoundry.demo.expenseapproval.domain.RuntimeLeakingDomainFixture;
 import io.huahill.jfoundry.demo.expenseapproval.support.ArchitectureImports.ProductionAndFixtures;
@@ -35,6 +37,8 @@ import org.jmolecules.archunit.ArchitecturalUnits.ArchitecturalUnit;
 import org.jmolecules.archunit.HexagonalVerificationOptions;
 import org.jmolecules.architecture.hexagonal.Application;
 import org.jmolecules.architecture.hexagonal.Hexagon;
+import org.jmolecules.architecture.hexagonal.PrimaryPort;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
@@ -83,12 +87,18 @@ class HexagonalArchitectureTest {
     static final ArchRule jfoundryHexagonalRules = JFoundryRules.hexagonal(unitBoundaries());
 
     /// The inbound access policy and the structure of the hexagon: driving adapters depend on the
-    /// unit only through its inbound contract, the contract stays out of application internals,
+    /// unit only through its inbound contract, the contract owns its vocabulary,
     /// every application package declares its role, application services stay narrow, and nothing
     /// in the unit reaches the composition root. jMolecules role rules do not see types without a
     /// role; these rules read package locations instead.
     @ArchTest
     static final ArchRule unitStructure = JFoundryRules.hexagonalUnitStructure(unitStructureOptions());
+
+    @ArchTest
+    static final ArchRule sharedViewsAreDirectionNeutral = noClasses()
+            .that().resideInAPackage("..application..view")
+            .should().dependOnClassesThat().resideInAnyPackage("..port.in..", "..port.out..")
+            .because("a shared view and its fields must be usable from both port directions");
 
     @ArchTest
     static final ArchRule adapterPackages = JFoundryRules.hexagonalAdapterPackageConvention(
@@ -174,6 +184,12 @@ class HexagonalArchitectureTest {
                 .hasSizeGreaterThanOrEqualTo(10);
         assertThat(classes.that(JavaClass.Predicates.resideInAnyPackage("..port.in..")))
                 .hasSizeGreaterThanOrEqualTo(20);
+        assertThat(classes.stream().filter(JavaClass::isInterface)
+                .filter(type -> type.isAnnotatedWith(PrimaryPort.class))).hasSizeGreaterThanOrEqualTo(14);
+        assertThat(classes.stream().filter(JavaClass::isInterface)
+                .filter(type -> type.isAnnotatedWith(SecondaryPort.class))).hasSizeGreaterThanOrEqualTo(5);
+        assertThat(classes.getPackage(UNIT + ".application.reimbursement.port.out")
+                .isAnnotatedWith(SecondaryPort.class)).isTrue();
         for (String corePackage : List.of("approval", "claim.command.handler", "claim.query",
                 "reimbursement", "payment")) {
             JavaPackage applicationPackage = classes.getPackage(UNIT + ".application." + corePackage);
@@ -261,6 +277,23 @@ class HexagonalArchitectureTest {
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("PortNamingInternalsFixture")
                 .hasMessageContaining("ExpenseClaimQueryService");
+    }
+
+    @Test
+    void inboundContractRejectsADomainIdBeforeAnyAdapterUsesIt() {
+        assertThatThrownBy(() -> HexagonalUnitStructureRules.inboundContractStaysOutOfApplicationInternals()
+                .check(unitPlus(PortReturningDomainIdFixture.class)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("PortReturningDomainIdFixture")
+                .hasMessageContaining("ExpenseClaimId");
+    }
+
+    @Test
+    void sharedViewCannotNameAnInboundIdentifier() {
+        assertThatThrownBy(() -> sharedViewsAreDirectionNeutral.check(only(DirectionalViewFixture.class)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("DirectionalViewFixture")
+                .hasMessageContaining("ItemId");
     }
 
     @Test
