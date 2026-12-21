@@ -23,7 +23,7 @@
   "producer": {
     "skill": "domain-architecture-workflow",
     "plugin_version": "0.13.1",
-    "generated_at": "2026-12-21T09:11:50+08:00"
+    "generated_at": "2026-12-21T09:48:41+08:00"
   },
   "phases": [
     {
@@ -174,7 +174,7 @@
   },
   "blockers": [],
   "open_questions": [
-    "Adopt jFoundry's unit-structure rules (port-only inbound access, a role on every application package, at most seven constructor parameters), or keep them out of the demo?",
+    "Inbound access policy: move the code to port-only access and adopt jFoundry's unit-structure rules (a role on every application package and at most seven constructor parameters included), record direct application access instead and adopt only the rules that do not depend on that policy, or keep all of them out of the demo?",
     "The adapter placement rules have no counterexample fixtures yet.",
     "Whether a withdrawn claim may return to DRAFT is not stated; the transition table says no."
   ],
@@ -194,7 +194,7 @@
       "phase": "architecture-guidance",
       "kind": "result",
       "path": "docs/domain-architecture/03-architecture-guidance.md",
-      "content_digest": "sha256:c656145e1c3eccda73dca67378ca64a0f64b0041723c21a95855c7cf7c1a0eae",
+      "content_digest": "sha256:400857a184d725cf5f6e0a5366ef5c6e0babeeb68e2578aa1acab3325afb9575",
       "status": "active",
       "classification": "public",
       "redaction_required": false
