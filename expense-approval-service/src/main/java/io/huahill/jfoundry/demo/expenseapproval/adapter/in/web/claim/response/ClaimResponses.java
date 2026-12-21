@@ -12,7 +12,7 @@ import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.Cla
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.PageResult;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.PaymentDisplayStatus;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.PaymentView;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimState;
 
 public final class ClaimResponses {
 

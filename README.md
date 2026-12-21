@@ -67,12 +67,13 @@ business capability:
 expenseapproval
 ├── domain                    aggregate, value objects, Repository, state machine, domain policy
 ├── application
-│   ├── claim/command         commands and handlers; port/in contains the primary command Port
-│   ├── claim/query           service and view models; port/in and port/out contain boundary contracts
-│   ├── approval              final approval; port/out contains the approved-amount Port
-│   ├── payment               payment projection; port/out contains its persistence Port
-│   ├── reimbursement         reimbursement steps and operator access; port/in and port/out
-│   └── identity              approval actor and role
+│   ├── claim/command         command handlers; port/in holds the primary command Ports and their commands
+│   ├── claim/port            the ids of the inbound contract (ClaimId, ItemId)
+│   ├── claim/query           query service; port/in, port/out, read models in view, failures in failure
+│   ├── approval              approval path, monthly-limit guard and final-approval executor; port/out
+│   ├── payment               payment-result projection; port/in for the Kafka listener, port/out
+│   ├── reimbursement         reimbursement steps and operator access; port/in, port/out and view
+│   └── identity/port         the acting user as the inbound contract names it
 └── adapter
     ├── in                    HTTP, Kafka, and workflow Primary Adapters
     │   ├── web
@@ -96,9 +97,14 @@ selects Hexagonal Architecture; they are not universal DDD naming rules. This br
 `adapter.in/out` package convention; `adapter.primary/secondary` is an equivalent alternative, but
 the two vocabularies must not be mixed in one project.
 
-`ClaimViews` belongs to the neutral `application.claim.query.view` package because both inbound and
-outbound query contracts use it. It is owned by the application capability, not by either Port
-direction, the domain model, or an outbound adapter implementation.
+The inbound access policy is port-only: a driving adapter names the primary ports and the models
+they expose, never an application service or a domain type. The contract owns its vocabulary —
+`ClaimId`, `ItemId`, `ExpenseCategory`, `ApprovalActor` and the state in `ClaimViews` — and the
+command handlers and services translate it into the domain types. `ClaimViews` belongs to the
+neutral `application.claim.query.view` package because both inbound and outbound query contracts
+use it; `ReimbursementRecord` and `PaymentOutcome` sit in `application.reimbursement.view` for the
+same reason. Both are owned by the application capability, not by either Port direction, the domain
+model, or an adapter implementation.
 
 Each mechanism has a distinct responsibility:
 
@@ -238,10 +244,14 @@ jMolecules artifacts managed by the jfoundry BOM chain; the architecture rules c
 longer bring the pagination plugin, because their Outbox and Inbox stores use JDBC directly.
 
 `HexagonalArchitectureTest` analyzes production classes only. It combines jFoundry's guards with the
-unit-aware Hexagonal rules and adds two project rules, each with a `…Fixture` counterexample: the
-application core stays runtime neutral (no Spring, Jakarta, MyBatis-Plus, Quarkus, or Helidon type
-in `application` or `domain`), and the unit does not depend on the composition root. `AGENTS.md`
-and `docs/domain-architecture/` record these decisions.
+unit-aware Hexagonal rules, enables jFoundry's unit-structure rules for the port-only inbound access
+policy, and adds two project rules. Each rule that the project can break has a `…Fixture`
+counterexample: the application core stays runtime neutral (no Spring, Jakarta, MyBatis-Plus,
+Quarkus, or Helidon type in `application` or `domain`), the unit does not depend on the composition
+root, driving adapters name only the inbound contract, the inbound contract stays out of
+application internals, every application package declares `@Application`, and application services
+take at most seven constructor parameters. `AGENTS.md` and `docs/domain-architecture/` record these
+decisions.
 
 Install the local jfoundry checkout before building the demo:
 

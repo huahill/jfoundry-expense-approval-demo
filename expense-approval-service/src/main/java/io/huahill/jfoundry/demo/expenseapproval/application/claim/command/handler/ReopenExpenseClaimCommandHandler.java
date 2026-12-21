@@ -1,8 +1,8 @@
 package io.huahill.jfoundry.demo.expenseapproval.application.claim.command.handler;
 
 import io.huahill.jfoundry.application.ApplicationService;
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ReopenExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ReopenExpenseClaimCommand;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ReopenExpenseClaimUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaim;
 import org.jmolecules.architecture.cqrs.CommandHandler;
@@ -22,7 +22,7 @@ public class ReopenExpenseClaimCommandHandler implements ReopenExpenseClaimUseCa
         support.inTransaction(() -> {
             support.requireRole(command.actor(), ApprovalRole.EMPLOYEE);
             ExpenseClaim claim = support.load(command.claimId());
-            claim.reopen(command.actor().userId(), support.now());
+            claim.reopen(support.actorId(command.actor()), support.now());
             support.save(claim);
             return null;
         });

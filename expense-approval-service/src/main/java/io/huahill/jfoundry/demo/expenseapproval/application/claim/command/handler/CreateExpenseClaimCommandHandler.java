@@ -3,11 +3,13 @@ package io.huahill.jfoundry.demo.expenseapproval.application.claim.command.handl
 import io.huahill.jfoundry.application.ApplicationService;
 import java.time.Clock;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.CreateExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.CreateExpenseClaimCommand;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.CreateExpenseClaimUseCase;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaim;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.domain.model.UserId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.repository.ExpenseClaimRepository;
 import io.huahill.jfoundry.application.exception.ExternalAccessException;
 import io.huahill.jfoundry.application.exception.InvalidArgumentException;
@@ -30,16 +32,16 @@ public class CreateExpenseClaimCommandHandler implements CreateExpenseClaimUseCa
 
     @Override
     @CommandHandler
-    public ExpenseClaimId create(CreateExpenseClaimCommand command) {
+    public ClaimId create(CreateExpenseClaimCommand command) {
         try {
             return transactions.call(() -> {
                 if (command.actor().role() != ApprovalRole.EMPLOYEE) {
                     throw new InvalidArgumentException("This action requires role EMPLOYEE");
                 }
                 ExpenseClaim claim = ExpenseClaim.draft(
-                        ExpenseClaimId.generate(), command.actor().userId(), command.title(), clock.instant());
+                        ExpenseClaimId.generate(), UserId.of(command.actor().userId()), command.title(), clock.instant());
                 repository.add(claim);
-                return claim.id();
+                return ClaimId.of(claim.id().value());
             });
         } catch (RuntimeException exception) {
             throw exception;

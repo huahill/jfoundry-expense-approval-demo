@@ -5,14 +5,15 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalActor;
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalActor;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimDetail;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.PageQuery;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.port.out.ExpenseClaimViewPort;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.failure.ClaimAccessDeniedException;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimState;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.UserId;
 import io.huahill.jfoundry.application.exception.InvalidArgumentException;
 import io.huahill.jfoundry.application.exception.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +40,7 @@ class ExpenseClaimQueryServiceTest {
 
     @Test
     void queueRequiresMatchingRoleBeforeQueryingPort() {
-        ApprovalActor employee = new ApprovalActor(UserId.of("employee-1"), ApprovalRole.EMPLOYEE);
+        ApprovalActor employee = new ApprovalActor("employee-1", ApprovalRole.EMPLOYEE);
 
         assertThatThrownBy(() -> service.findManagerQueue(employee, new PageQuery(0, 20)))
                 .isInstanceOf(InvalidArgumentException.class)
@@ -49,7 +50,7 @@ class ExpenseClaimQueryServiceTest {
 
     @Test
     void pageSizeIsBounded() {
-        ApprovalActor employee = new ApprovalActor(UserId.of("employee-1"), ApprovalRole.EMPLOYEE);
+        ApprovalActor employee = new ApprovalActor("employee-1", ApprovalRole.EMPLOYEE);
 
         assertThatThrownBy(() -> service.findMine(employee, null, new PageQuery(0, 101)))
                 .isInstanceOf(InvalidArgumentException.class);
@@ -57,9 +58,9 @@ class ExpenseClaimQueryServiceTest {
 
     @Test
     void missingDetailBecomesNotFound() {
-        ExpenseClaimId id = ExpenseClaimId.of("missing");
-        ApprovalActor employee = new ApprovalActor(UserId.of("employee-1"), ApprovalRole.EMPLOYEE);
-        when(viewPort.findDetail(id)).thenReturn(Optional.empty());
+        ClaimId id = ClaimId.of("missing");
+        ApprovalActor employee = new ApprovalActor("employee-1", ApprovalRole.EMPLOYEE);
+        when(viewPort.findDetail(ExpenseClaimId.of(id.value()))).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getDetail(employee, id))
                 .isInstanceOf(NotFoundException.class);
@@ -67,9 +68,9 @@ class ExpenseClaimQueryServiceTest {
 
     @Test
     void employeeCannotViewAnotherClaimantsDetail() {
-        ExpenseClaimId id = ExpenseClaimId.of("claim-1");
-        ApprovalActor employee = new ApprovalActor(UserId.of("employee-1"), ApprovalRole.EMPLOYEE);
-        when(viewPort.findDetail(id)).thenReturn(Optional.of(detail("employee-2")));
+        ClaimId id = ClaimId.of("claim-1");
+        ApprovalActor employee = new ApprovalActor("employee-1", ApprovalRole.EMPLOYEE);
+        when(viewPort.findDetail(ExpenseClaimId.of(id.value()))).thenReturn(Optional.of(detail("employee-2")));
 
         assertThatThrownBy(() -> service.getDetail(employee, id))
                 .isInstanceOf(ClaimAccessDeniedException.class);

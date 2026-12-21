@@ -10,6 +10,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ActionView;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimDetail;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews;
+import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimSummary;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ItemView;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.PageQuery;
@@ -19,7 +21,6 @@ import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.Cla
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.port.out.ExpenseClaimViewPort;
 import io.huahill.jfoundry.demo.expenseapproval.adapter.out.projection.payment.PaymentStatusData;
 import io.huahill.jfoundry.demo.expenseapproval.adapter.out.projection.payment.PaymentStatusMapper;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.UserId;
 import io.huahill.jfoundry.demo.expenseapproval.adapter.out.persistence.claim.ClaimActionData;
@@ -94,7 +95,7 @@ public class MybatisExpenseClaimViewAdapter
                     root.getId(),
                     root.getClaimantId(),
                     root.getTitle(),
-                    ClaimState.valueOf(root.getState()),
+                    ClaimViews.ClaimState.valueOf(root.getState()),
                     root.getTotalAmount(),
                     root.getCreatedAt(),
                     root.getUpdatedAt(),
@@ -102,7 +103,7 @@ public class MybatisExpenseClaimViewAdapter
                     root.getCompletedAt(),
                     items,
                     actions,
-                    toPayment(ClaimState.valueOf(root.getState()), paymentStatusMapper.selectById(root.getId()))));
+                    toPayment(ClaimViews.ClaimState.valueOf(root.getState()), paymentStatusMapper.selectById(root.getId()))));
         });
     }
 
@@ -140,7 +141,7 @@ public class MybatisExpenseClaimViewAdapter
     }
 
     private static ClaimSummary toSummary(ExpenseClaimData data, PaymentStatusData payment) {
-        ClaimState state = ClaimState.valueOf(data.getState());
+        ClaimViews.ClaimState state = ClaimViews.ClaimState.valueOf(data.getState());
         return new ClaimSummary(
                 data.getId(),
                 data.getClaimantId(),
@@ -151,8 +152,8 @@ public class MybatisExpenseClaimViewAdapter
                 toPayment(state, payment));
     }
 
-    private static PaymentView toPayment(ClaimState claimState, PaymentStatusData payment) {
-        if (claimState != ClaimState.APPROVED) {
+    private static PaymentView toPayment(ClaimViews.ClaimState claimState, PaymentStatusData payment) {
+        if (claimState != ClaimViews.ClaimState.APPROVED) {
             return PaymentView.forState(claimState);
         }
         if (payment == null) {

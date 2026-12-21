@@ -1,6 +1,6 @@
 package io.huahill.jfoundry.demo.expenseapproval.adapter.in.web.claim;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ClaimAccessDeniedException;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.failure.ClaimAccessDeniedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;

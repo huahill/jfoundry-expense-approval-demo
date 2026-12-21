@@ -5,9 +5,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalActor;
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.CreateExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalActor;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.CreateExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaim;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
@@ -48,14 +49,14 @@ class CreateExpenseClaimCommandHandlerTest {
         RecordingTransactionRunner transactions = new RecordingTransactionRunner();
         CreateExpenseClaimCommandHandler handler = new CreateExpenseClaimCommandHandler(
                 repository, Clock.fixed(NOW, ZoneOffset.UTC), transactions);
-        ApprovalActor employee = new ApprovalActor(UserId.of("employee-1"), ApprovalRole.EMPLOYEE);
+        ApprovalActor employee = new ApprovalActor("employee-1", ApprovalRole.EMPLOYEE);
 
-        ExpenseClaimId id = handler.create(new CreateExpenseClaimCommand(employee, "Customer visit"));
+        ClaimId id = handler.create(new CreateExpenseClaimCommand(employee, "Customer visit"));
 
         ArgumentCaptor<ExpenseClaim> captor = ArgumentCaptor.forClass(ExpenseClaim.class);
         verify(repository).add(captor.capture());
-        assertThat(captor.getValue().id()).isEqualTo(id);
-        assertThat(captor.getValue().claimant()).isEqualTo(employee.userId());
+        assertThat(captor.getValue().id()).isEqualTo(ExpenseClaimId.of(id.value()));
+        assertThat(captor.getValue().claimant()).isEqualTo(UserId.of(employee.userId()));
         assertThat(captor.getValue().state()).isEqualTo(ClaimState.DRAFT);
         assertThat(transactions.calls).isEqualTo(1);
     }

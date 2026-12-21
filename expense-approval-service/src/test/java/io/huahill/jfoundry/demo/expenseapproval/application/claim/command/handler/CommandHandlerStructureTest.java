@@ -3,15 +3,15 @@ package io.huahill.jfoundry.demo.expenseapproval.application.claim.command.handl
 import java.lang.reflect.Method;
 import java.util.stream.Stream;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.AddExpenseItemCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByFinanceCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByManagerCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.RejectExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.RemoveExpenseItemCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ReopenExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.SubmitExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.UpdateExpenseItemCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.WithdrawExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.AddExpenseItemCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByFinanceCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByManagerCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.RejectExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.RemoveExpenseItemCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ReopenExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.SubmitExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.UpdateExpenseItemCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.WithdrawExpenseClaimCommand;
 import org.jmolecules.architecture.cqrs.Command;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.junit.jupiter.params.ParameterizedTest;

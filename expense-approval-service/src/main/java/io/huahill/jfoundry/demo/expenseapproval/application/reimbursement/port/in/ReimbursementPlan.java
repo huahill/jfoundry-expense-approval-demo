@@ -1,4 +1,4 @@
-package io.huahill.jfoundry.demo.expenseapproval.application.reimbursement;
+package io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in;
 
 /// Business vocabulary of the reimbursement workflow. A workflow instance stores its task keys and
 /// handler codes, so these values must stay unchanged while instances are in flight.

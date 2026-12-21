@@ -4,17 +4,17 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.CreateExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.SubmitExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.CreateExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.SubmitExpenseClaimCommand;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.CreateExpenseClaimUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.SubmitExpenseClaimUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimSummary;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.PageResult;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.port.in.ExpenseClaimQueryUseCase;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ClaimAccessDeniedException;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.failure.ClaimAccessDeniedException;
 import io.huahill.jfoundry.demo.boot.ExpenseApprovalApplication;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimState;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.support.PostgreSqlIntegrationTest;
 import io.huahill.jfoundry.application.exception.NotFoundException;
 import io.huahill.jfoundry.domain.exception.DomainRuleViolationException;
@@ -50,7 +50,7 @@ class ExpenseClaimControllerTest extends PostgreSqlIntegrationTest {
     @Test
     void createsClaimAndReturnsLocation() throws Exception {
         when(createExpenseClaim.create(any(CreateExpenseClaimCommand.class)))
-                .thenReturn(ExpenseClaimId.of("claim-1"));
+                .thenReturn(ClaimId.of("claim-1"));
 
         mockMvc.perform(post("/api/claims")
                         .header("X-User-Id", "employee-1")

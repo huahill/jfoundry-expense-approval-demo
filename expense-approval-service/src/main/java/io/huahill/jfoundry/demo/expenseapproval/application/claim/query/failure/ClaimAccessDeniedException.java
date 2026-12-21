@@ -1,4 +1,4 @@
-package io.huahill.jfoundry.demo.expenseapproval.application.claim.query;
+package io.huahill.jfoundry.demo.expenseapproval.application.claim.query.failure;
 
 import io.huahill.jfoundry.application.exception.ApplicationException;
 

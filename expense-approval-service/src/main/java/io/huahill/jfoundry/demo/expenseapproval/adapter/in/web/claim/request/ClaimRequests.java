@@ -3,7 +3,7 @@ package io.huahill.jfoundry.demo.expenseapproval.adapter.in.web.claim.request;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseCategory;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ExpenseCategory;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

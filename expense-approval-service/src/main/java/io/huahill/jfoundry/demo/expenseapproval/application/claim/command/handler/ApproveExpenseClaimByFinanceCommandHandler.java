@@ -1,7 +1,7 @@
 package io.huahill.jfoundry.demo.expenseapproval.application.claim.command.handler;
 
 import io.huahill.jfoundry.application.ApplicationService;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByFinanceCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByFinanceCommand;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByFinanceUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.approval.FinalApprovalCoordinator;
 import org.jmolecules.architecture.cqrs.CommandHandler;

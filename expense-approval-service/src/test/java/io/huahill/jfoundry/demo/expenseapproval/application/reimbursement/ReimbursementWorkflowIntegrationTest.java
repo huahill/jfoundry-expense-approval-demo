@@ -11,22 +11,24 @@ import java.util.function.BooleanSupplier;
 import io.huahill.jfoundry.demo.contracts.EventEnvelope;
 import io.huahill.jfoundry.demo.contracts.ReimbursementPaidV1;
 import io.huahill.jfoundry.demo.contracts.ReimbursementPaymentFailedV1;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.AddExpenseItemCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByManagerCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.CreateExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.SubmitExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.AddExpenseItemCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByManagerCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.CreateExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.SubmitExpenseClaimCommand;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.AddExpenseItemUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByManagerUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.CreateExpenseClaimUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.SubmitExpenseClaimUseCase;
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalActor;
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalActor;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
 import io.huahill.jfoundry.demo.expenseapproval.application.payment.PaymentResultProjector;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementOperations;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementPlan;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.PaymentOutcome;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.ReimbursementRecord;
 import io.huahill.jfoundry.demo.boot.ExpenseApprovalApplication;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseCategory;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.UserId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ExpenseCategory;
 import io.huahill.jfoundry.demo.expenseapproval.support.PostgreSqlIntegrationTest;
 import io.huahill.jfoundry.demo.expenseapproval.support.WorkflowSnapshots;
 import io.huahill.jfoundry.application.workflow.WorkflowEngine;
@@ -72,7 +74,7 @@ class ReimbursementWorkflowIntegrationTest extends PostgreSqlIntegrationTest {
 
     @Test
     void approvedClaimIsSettledAfterItsPaymentResultArrives() throws Exception {
-        ExpenseClaimId claimId = approveClaim("employee-settled", "800.00");
+        ClaimId claimId = approveClaim("employee-settled", "800.00");
 
         // The final approval started the reimbursement; nothing has run yet.
         assertThat(reimbursement(claimId).workflowStatus()).isEqualTo("WAITING");
@@ -96,7 +98,7 @@ class ReimbursementWorkflowIntegrationTest extends PostgreSqlIntegrationTest {
 
     @Test
     void paymentResultThatArrivesBeforeTheWaitIsArmedIsPickedUpByTheWaitStep() throws Exception {
-        ExpenseClaimId claimId = approveClaim("employee-early", "900.00");
+        ClaimId claimId = approveClaim("employee-early", "900.00");
 
         // The engine is not waiting yet, so it keeps no signal; the payment projection keeps the result.
         assertThat(projector.projectPaid(paidEvent("event-early", claimId))).isTrue();
@@ -111,7 +113,7 @@ class ReimbursementWorkflowIntegrationTest extends PostgreSqlIntegrationTest {
 
     @Test
     void failedPaymentSettlesTheReimbursementWithItsOutcome() throws Exception {
-        ExpenseClaimId claimId = approveClaim("employee-failed", "400.00");
+        ClaimId claimId = approveClaim("employee-failed", "400.00");
         dispatchUntil(claimId, () -> awaitStatus(claimId) == TaskStatus.WAITING_ASYNC);
 
         assertThat(projector.projectFailed(EventEnvelope.create(
@@ -128,7 +130,7 @@ class ReimbursementWorkflowIntegrationTest extends PostgreSqlIntegrationTest {
 
     @Test
     void paymentWaitThatTimesOutFailsTheReimbursementUntilItIsRestarted() throws Exception {
-        ExpenseClaimId claimId = approveClaim("employee-timeout", "500.00");
+        ClaimId claimId = approveClaim("employee-timeout", "500.00");
         // A started worker also expires waits that reached their deadline.
         worker().start(Duration.ofMillis(100));
         awaitUntil(claimId, () -> awaitStatus(claimId) == TaskStatus.WAITING_ASYNC);
@@ -147,38 +149,38 @@ class ReimbursementWorkflowIntegrationTest extends PostgreSqlIntegrationTest {
         assertThat(settled.settledAt()).isNotNull();
     }
 
-    private ExpenseClaimId approveClaim(String claimant, String amount) {
-        ApprovalActor employee = new ApprovalActor(UserId.of(claimant), ApprovalRole.EMPLOYEE);
-        ExpenseClaimId claimId = createClaim.create(new CreateExpenseClaimCommand(employee, "Team dinner"));
+    private ClaimId approveClaim(String claimant, String amount) {
+        ApprovalActor employee = new ApprovalActor(claimant, ApprovalRole.EMPLOYEE);
+        ClaimId claimId = createClaim.create(new CreateExpenseClaimCommand(employee, "Team dinner"));
         addItem.addItem(new AddExpenseItemCommand(
                 employee, claimId, LocalDate.of(2026, 7, 10), ExpenseCategory.TRAVEL,
                 new BigDecimal(amount), "Taxi", "receipt-1"));
         submitClaim.submit(new SubmitExpenseClaimCommand(employee, claimId));
         // An amount within the finance threshold is finally approved by the manager.
         approveByManager.approveByManager(
-                new ApproveExpenseClaimByManagerCommand(new ApprovalActor(UserId.of("manager-1"), ApprovalRole.MANAGER), claimId));
+                new ApproveExpenseClaimByManagerCommand(new ApprovalActor("manager-1", ApprovalRole.MANAGER), claimId));
         return claimId;
     }
 
-    private EventEnvelope<ReimbursementPaidV1> paidEvent(String eventId, ExpenseClaimId claimId) {
+    private EventEnvelope<ReimbursementPaidV1> paidEvent(String eventId, ClaimId claimId) {
         return EventEnvelope.create(
                 eventId, "ReimbursementPaid", 1, NOW, claimId.value(), "approval-event",
                 claimId.value(), new ReimbursementPaidV1(claimId.value(), "payment-" + eventId, NOW));
     }
 
-    private ReimbursementRecord reimbursement(ExpenseClaimId claimId) {
+    private ReimbursementRecord reimbursement(ClaimId claimId) {
         return reimbursementOperations.find(claimId).orElseThrow();
     }
 
-    private TaskStatus awaitStatus(ExpenseClaimId claimId) {
+    private TaskStatus awaitStatus(ClaimId claimId) {
         return taskStatus(claimId, ReimbursementPlan.AWAIT_PAYMENT_RESULT_TASK);
     }
 
-    private TaskStatus taskStatus(ExpenseClaimId claimId, String task) {
+    private TaskStatus taskStatus(ClaimId claimId, String task) {
         return snapshot(claimId).tasks().get(task).status();
     }
 
-    private WorkflowSnapshot snapshot(ExpenseClaimId claimId) {
+    private WorkflowSnapshot snapshot(ClaimId claimId) {
         return WorkflowSnapshots.read(engine, reimbursement(claimId).workflowId());
     }
 
@@ -190,14 +192,14 @@ class ReimbursementWorkflowIntegrationTest extends PostgreSqlIntegrationTest {
     }
 
     /// Lets the worker run one step after the other until the condition holds.
-    private void dispatchUntil(ExpenseClaimId claimId, BooleanSupplier done) {
+    private void dispatchUntil(ClaimId claimId, BooleanSupplier done) {
         awaitUntil(claimId, () -> {
             worker().dispatch();
             return done.getAsBoolean();
         });
     }
 
-    private void awaitUntil(ExpenseClaimId claimId, BooleanSupplier done) {
+    private void awaitUntil(ClaimId claimId, BooleanSupplier done) {
         long deadline = System.nanoTime() + TIMEOUT.toNanos();
         while (!done.getAsBoolean()) {
             if (System.nanoTime() > deadline) {
@@ -213,7 +215,7 @@ class ReimbursementWorkflowIntegrationTest extends PostgreSqlIntegrationTest {
         }
     }
 
-    private String state(ExpenseClaimId claimId) {
+    private String state(ClaimId claimId) {
         WorkflowSnapshot snapshot = snapshot(claimId);
         return snapshot.workflow().status() + " " + snapshot.tasks().entrySet().stream()
                 .map(entry -> entry.getKey() + "=" + entry.getValue().status()
