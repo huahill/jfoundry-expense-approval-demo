@@ -5,6 +5,8 @@ import java.time.Duration;
 import java.time.ZoneId;
 
 import io.huahill.jfoundry.demo.expenseapproval.application.approval.FinalApprovalCoordinator;
+import io.huahill.jfoundry.demo.expenseapproval.application.approval.FinalApprovalExecutor;
+import io.huahill.jfoundry.demo.expenseapproval.application.approval.MonthlyLimitGuard;
 import io.huahill.jfoundry.demo.expenseapproval.domain.policy.MonthlyExpenseLimitPolicy;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.handler.AddExpenseItemCommandHandler;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.handler.ApproveExpenseClaimByFinanceCommandHandler;
@@ -40,6 +42,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @EnableConfigurationProperties(ReimbursementProperties.class)
 public class ApplicationConfiguration {
+
+    /// The business month of an approval is the month of this zone, not of the server clock.
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Shanghai");
 
     @Bean
     Clock applicationClock() {
@@ -91,23 +96,40 @@ public class ApplicationConfiguration {
     }
 
     @Bean
-    FinalApprovalCoordinator finalApprovalCoordinator(
+    FinalApprovalExecutor finalApprovalExecutor(
             ExpenseClaimRepository repository,
             ApprovedExpenseAmountPort approvedExpenseAmountPort,
-            ReimbursementProcessPort reimbursementProcessPort,
-            LockExecutor lockExecutor,
-            TransactionRunner transactionRunner,
-            Clock applicationClock) {
-        return new FinalApprovalCoordinator(
+            ReimbursementProcessPort reimbursementProcessPort) {
+        return new FinalApprovalExecutor(
                 repository,
                 approvedExpenseAmountPort,
                 reimbursementProcessPort,
                 new MonthlyExpenseLimitPolicy(Money.cny("10000.00")),
+                BUSINESS_ZONE);
+    }
+
+    @Bean
+    MonthlyLimitGuard monthlyLimitGuard(
+            LockExecutor lockExecutor,
+            TransactionRunner transactionRunner,
+            Clock applicationClock,
+            FinalApprovalExecutor finalApprovalExecutor) {
+        return new MonthlyLimitGuard(
                 lockExecutor,
                 transactionRunner,
                 applicationClock,
-                ZoneId.of("Asia/Shanghai"),
-                Duration.ofSeconds(2));
+                BUSINESS_ZONE,
+                Duration.ofSeconds(2),
+                finalApprovalExecutor);
+    }
+
+    @Bean
+    FinalApprovalCoordinator finalApprovalCoordinator(
+            ExpenseClaimRepository repository,
+            TransactionRunner transactionRunner,
+            Clock applicationClock,
+            MonthlyLimitGuard monthlyLimitGuard) {
+        return new FinalApprovalCoordinator(repository, transactionRunner, applicationClock, monthlyLimitGuard);
     }
 
     @Bean

@@ -29,7 +29,8 @@ versions or tutorials. Implementation resolves them again from the project build
   annotations, with no aliases of this project's own; the rules come from `jfoundry-test-support`.
 - **Port ownership**: each application capability owns its ports in `port.in` and `port.out`;
   driving adapters implement or call the primary ports, driven adapters implement the secondary
-  ports.
+  ports. The inbound contract owns its vocabulary (`ClaimId`, `ItemId`, `ExpenseCategory`,
+  `ApprovalActor` and the read models); a driving adapter never names a domain type.
 - **Aggregate repository and read-side contracts**: `ExpenseClaimRepository` is the domain
   repository. The query side reads through `ExpenseClaimViewPort` and `PaymentStatusProjectionPort`;
   projections are never turned back into aggregates.

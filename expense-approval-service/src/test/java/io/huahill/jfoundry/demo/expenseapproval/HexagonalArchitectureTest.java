@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaPackage;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -13,19 +14,26 @@ import com.tngtech.archunit.lang.ArchRule;
 import io.huahill.jfoundry.demo.boot.OutsideUnitReachingInternalsFixture;
 import io.huahill.jfoundry.demo.boot.OutsideUnitUsingPrimaryPortFixture;
 import io.huahill.jfoundry.demo.boot.RoleBearingCompositionRootFixture;
+import io.huahill.jfoundry.demo.expenseapproval.adapter.in.DrivingAdapterNamingInternalsFixture;
 import io.huahill.jfoundry.demo.expenseapproval.application.RuntimeLeakingApplicationFixture;
+import io.huahill.jfoundry.demo.expenseapproval.application.approval.WideApplicationServiceFixture;
 import io.huahill.jfoundry.demo.expenseapproval.application.approval.port.out.ApprovedExpenseAmountPort;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.PortNamingInternalsFixture;
 import io.huahill.jfoundry.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementRecordPort;
+import io.huahill.jfoundry.demo.expenseapproval.application.unmarked.ApplicationPackageWithoutRoleFixture;
 import io.huahill.jfoundry.demo.expenseapproval.domain.RuntimeLeakingDomainFixture;
 import io.huahill.jfoundry.demo.expenseapproval.support.ArchitectureImports.ProductionAndFixtures;
 import io.huahill.jfoundry.demo.expenseapproval.support.ArchitectureImports.ProductionOnly;
 import io.huahill.jfoundry.test.archunit.HexagonalAdapterPackageConvention;
+import io.huahill.jfoundry.test.archunit.HexagonalUnitStructureOptions;
+import io.huahill.jfoundry.test.archunit.HexagonalUnitStructureRules;
 import io.huahill.jfoundry.test.archunit.JFoundryRules;
 import org.jmolecules.archunit.ArchitecturalUnits;
 import org.jmolecules.archunit.ArchitecturalUnits.ArchitecturalUnit;
 import org.jmolecules.archunit.HexagonalVerificationOptions;
+import org.jmolecules.architecture.hexagonal.Application;
 import org.jmolecules.architecture.hexagonal.Hexagon;
 import org.junit.jupiter.api.Test;
 
@@ -73,6 +81,14 @@ class HexagonalArchitectureTest {
     /// check skips it; the role rules still verify any role it declares.
     @ArchTest
     static final ArchRule jfoundryHexagonalRules = JFoundryRules.hexagonal(unitBoundaries());
+
+    /// The inbound access policy and the structure of the hexagon: driving adapters depend on the
+    /// unit only through its inbound contract, the contract stays out of application internals,
+    /// every application package declares its role, application services stay narrow, and nothing
+    /// in the unit reaches the composition root. jMolecules role rules do not see types without a
+    /// role; these rules read package locations instead.
+    @ArchTest
+    static final ArchRule unitStructure = JFoundryRules.hexagonalUnitStructure(unitStructureOptions());
 
     @ArchTest
     static final ArchRule adapterPackages = JFoundryRules.hexagonalAdapterPackageConvention(
@@ -151,6 +167,23 @@ class HexagonalArchitectureTest {
     }
 
     @ArchTest
+    static void unitStructureScopeHasAFloor(JavaClasses classes) {
+        // Each structure rule fails when it finds nothing to check, but passes when it finds less.
+        // These floors keep a renamed package from silently shrinking what the rules see.
+        assertThat(classes.that(JavaClass.Predicates.resideInAnyPackage("..expenseapproval.adapter.in..")))
+                .hasSizeGreaterThanOrEqualTo(10);
+        assertThat(classes.that(JavaClass.Predicates.resideInAnyPackage("..port.in..")))
+                .hasSizeGreaterThanOrEqualTo(20);
+        for (String corePackage : List.of("approval", "claim.command.handler", "claim.query",
+                "reimbursement", "payment")) {
+            JavaPackage applicationPackage = classes.getPackage(UNIT + ".application." + corePackage);
+            assertThat(applicationPackage.isAnnotatedWith(Application.class))
+                    .as("application package %s declares its role", corePackage)
+                    .isTrue();
+        }
+    }
+
+    @ArchTest
     static void runtimeNeutralityScopeIsTheProductionCore(JavaClasses classes) {
         JavaClasses core = classes.that(JavaClass.Predicates.resideInAnyPackage(
                 "..expenseapproval.application..", "..expenseapproval.domain.."));
@@ -210,6 +243,57 @@ class HexagonalArchitectureTest {
                 .check(only(UnitReachingCompositionRootFixture.class)))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("UnitReachingCompositionRootFixture");
+    }
+
+    @Test
+    void drivingAdapterRuleRejectsAnAdapterThatNamesAnApplicationService() {
+        assertThatThrownBy(() -> HexagonalUnitStructureRules.drivingAdaptersUseOnlyTheInboundContract()
+                .check(unitPlus(DrivingAdapterNamingInternalsFixture.class)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("DrivingAdapterNamingInternalsFixture")
+                .hasMessageContaining("PaymentResultProjector");
+    }
+
+    @Test
+    void inboundContractRuleRejectsAContractTypeThatReachesApplicationInternals() {
+        assertThatThrownBy(() -> HexagonalUnitStructureRules.inboundContractStaysOutOfApplicationInternals()
+                .check(unitPlus(PortNamingInternalsFixture.class)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("PortNamingInternalsFixture")
+                .hasMessageContaining("ExpenseClaimQueryService");
+    }
+
+    @Test
+    void applicationRoleRuleRejectsAnApplicationPackageWithoutARole() {
+        assertThatThrownBy(() -> HexagonalUnitStructureRules.applicationCorePackagesDeclareTheirRole()
+                .check(unitPlus(ApplicationPackageWithoutRoleFixture.class)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("io.huahill.jfoundry.demo.expenseapproval.application.unmarked");
+    }
+
+    @Test
+    void serviceWidthRuleRejectsAServiceWithTooManyCollaborators() {
+        assertThatThrownBy(() -> HexagonalUnitStructureRules
+                .applicationServicesStayNarrow(unitStructureOptions())
+                .check(unitPlus(WideApplicationServiceFixture.class)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("WideApplicationServiceFixture")
+                .hasMessageContaining("8 parameters");
+    }
+
+    @Test
+    void compositionRootRuleOfTheUnitStructureRejectsAUnitClassThatReachesTheRoot() {
+        assertThatThrownBy(() -> HexagonalUnitStructureRules
+                .unitsMustNotDependOnTheCompositionRoot(unitStructureOptions())
+                .check(unitPlus(UnitReachingCompositionRootFixture.class)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("UnitReachingCompositionRootFixture");
+    }
+
+    private static HexagonalUnitStructureOptions unitStructureOptions() {
+        return HexagonalUnitStructureOptions.builder()
+                .compositionRoot(COMPOSITION_ROOT + "..")
+                .build();
     }
 
     private static HexagonalVerificationOptions unitBoundaries() {

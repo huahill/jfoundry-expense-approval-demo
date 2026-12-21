@@ -1,9 +1,8 @@
 package io.huahill.jfoundry.demo.expenseapproval.application.claim.command.handler;
 
 import io.huahill.jfoundry.application.ApplicationService;
-
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.WithdrawExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.WithdrawExpenseClaimCommand;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.WithdrawExpenseClaimUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaim;
 import org.jmolecules.architecture.cqrs.CommandHandler;
@@ -23,7 +22,7 @@ public class WithdrawExpenseClaimCommandHandler implements WithdrawExpenseClaimU
         support.inTransaction(() -> {
             support.requireRole(command.actor(), ApprovalRole.EMPLOYEE);
             ExpenseClaim claim = support.load(command.claimId());
-            claim.withdraw(command.actor().userId(), support.now());
+            claim.withdraw(support.actorId(command.actor()), support.now());
             support.save(claim);
             return null;
         });

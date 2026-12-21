@@ -16,13 +16,34 @@ PRIMARY_PORTS)`. It contains the application core and all of its adapters.
 Rejected: Onion Simple, which the `onion/mybatis-plus` branch validates separately; layer naming
 (`layer`, `service`) as the only structure, which would not keep runtime types out of the core.
 
+## Inbound Contract
+
+The inbound contract is what a driving adapter may name inside the unit. It owns its vocabulary, so
+a driving adapter never needs a domain type:
+
+- `application.claim.command.port.in`: one `*UseCase` port per command with its `*Command` record
+  next to it, and `ExpenseCategory` as the contract spells it.
+- `application.claim.port.in`: `ClaimId` and `ItemId`, shared by the command ports, the query port
+  and the reimbursement ports.
+- `application.identity.port.in`: `ApprovalActor` and `ApprovalRole`, the actor every inbound
+  contract names, with the user id as a string.
+- `application.claim.query`: the query port in `port.in`, its read models in `view` with their own
+  `ClaimViews.ClaimState`, and `ClaimAccessDeniedException` in `failure`.
+- `application.reimbursement`: the task and operator ports in `port.in` together with
+  `ReimbursementWait` and `ReimbursementPlan`; `ReimbursementRecord` and `PaymentOutcome` are shared
+  with the outbound ports and live in the neutral `view` package.
+- `application.payment.port.in`: `PaymentResultUseCase`, the port the Kafka listener enters through.
+
+The command handlers and the query and reimbursement services translate the contract vocabulary into
+the domain vocabulary (`ExpenseClaimId`, `ExpenseItemId`, `UserId`, `ClaimState` and the domain
+`ExpenseCategory`). Web request and response types stay adapter-local.
+
 ## Dependency Direction
 
 - `domain` depends on nothing but the JDK and jFoundry's domain contracts.
-- `application` depends on `domain` and on jFoundry's runtime-neutral contracts.
-- `adapter.in` is meant to name primary ports and the models those ports reach: commands, views and
-  failures. Eight of its classes name other types of the unit today; see Documented Exceptions and
-  Risks.
+- `application` depends on `domain` and on jFoundry's runtime-neutral contracts. The inbound
+  contract depends on no application-core package.
+- `adapter.in` depends on the unit through the inbound contract only.
 - `adapter.out` implements the secondary ports and owns persistence, broker, cache and workflow
   engine types.
 - Code outside the unit, today only the composition root `io.huahill.jfoundry.demo.boot`, may name
@@ -30,22 +51,28 @@ Rejected: Onion Simple, which the `onion/mybatis-plus` branch validates separate
 
 ## Responsibility Boundaries
 
-- **Inbound access policy (proposed, not decided and not enforced)**: a driving adapter names a
-  primary port and its contract models; it does not name an application service, a domain type or a
-  secondary port. Most of the code follows this, eight driving-adapter classes do not, and no rule
-  checks it. Whether the code moves to this policy, or the record names direct application access
-  instead, is the first open question.
+- **Inbound access policy: port-only.** A driving adapter names a primary port and its contract
+  models; it does not name an application service, a domain type or a secondary port. Every kind of
+  driving adapter follows it: the REST controller, the Kafka listener and the workflow task
+  handlers.
+- **Contract vocabulary**: the inbound contract defines the ids, the enums and the actor its ports
+  use. Translation into domain types happens in the handlers and services of the application core.
 - **Outbound ownership**: each capability owns its secondary ports in `port.out`; the adapter that
   fulfils a port lives in the matching `adapter.out` package.
+- **Final approval**: `FinalApprovalCoordinator` decides how far an approval carries a claim,
+  `MonthlyLimitGuard` runs the final approval under the claimant's monthly-limit lock and in one
+  transaction, and `FinalApprovalExecutor` reads the claim again, checks the limit, approves, saves
+  and starts the reimbursement.
 - **Composition root**: `boot` constructs beans and holds the runtime configuration. It holds no
   business rule, SQL or task handler. It is excluded from the unit boundary check because wiring has
   to name the implementations; the role rules still verify any role it declares.
 - **Unit policy**: one unit, no cross-unit callers. A second unit would need its own declaration and
   an entry in the test that asserts the declared units.
-- **Role declarations**: ports and adapters carry their role on the type. `@Application` is declared
-  on the root `application` package only, and a role declared on a package does not reach its
-  sub-packages, so the jMolecules role rules see no application type. The application core is
-  guarded by the runtime-neutrality and adapter-placement rules instead; see Open Questions.
+- **Role declarations**: every application-core package declares `@Application` in its
+  `package-info`; ports and adapters carry their role on the type. A role declared on a package does
+  not reach its sub-packages, so each package declares its own. The reimbursement `port.out` package
+  also declares `@SecondaryPort`, so that `ReimbursementEntry`, the model its record port returns,
+  is exposed with the port.
 - **Analysis scope**: production classes only. Test classes are excluded because the fixtures
   deliberately break the rules. Class files that Spring's AOT processing generated during the native
   build (`$$SpringCGLIB$$`, `__Bean*`, `__ApplicationContextInitializer`) stay in the output
@@ -62,6 +89,12 @@ rules run in `HexagonalArchitectureTest`; fixtures live next to the packages the
 | Role rules over the whole scope | all production classes | `RoleBearingCompositionRootFixture`, a secondary adapter in `boot` that names a primary port, is rejected by `compositionRootScopeKeepsTheRoleChecks` |
 | Unit boundaries: outside code enters through primary ports (`JFoundryRules.hexagonal(options)`) | all production classes outside `boot` | `OutsideUnitReachingInternalsFixture` is rejected by `unitBoundaryRuleRejectsCodeOutsideTheUnitThatNamesItsInternals`; `OutsideUnitUsingPrimaryPortFixture` is accepted by `unitBoundaryRuleAcceptsCodeOutsideTheUnitThatUsesAPrimaryPort` |
 | The composition root is excluded from the boundary check only | `boot` | `compositionRootWouldFailTheUnitBoundariesWithoutItsScopeExclusion` shows that the exclusion is what lets the wiring pass |
+| Driving adapters depend on the unit through the inbound contract only | driving adapters in `adapter.in` | `DrivingAdapterNamingInternalsFixture` names an application service and is rejected by `drivingAdapterRuleRejectsAnAdapterThatNamesAnApplicationService` |
+| The inbound contract does not depend on application internals | classes of `port.in`, `view` and `failure` packages | `PortNamingInternalsFixture` names a query service and is rejected by `inboundContractRuleRejectsAContractTypeThatReachesApplicationInternals` |
+| Every application-core package declares `@Application` | packages under `application` that hold code | `ApplicationPackageWithoutRoleFixture` sits in a package without a role and is rejected by `applicationRoleRuleRejectsAnApplicationPackageWithoutARole` |
+| Application services have at most seven constructor parameters | concrete classes of the application core | `WideApplicationServiceFixture` takes eight and is rejected by `serviceWidthRuleRejectsAServiceWithTooManyCollaborators` |
+| No class of the unit depends on the composition root | all production classes | `UnitReachingCompositionRootFixture` is rejected by `compositionRootRuleOfTheUnitStructureRejectsAUnitClassThatReachesTheRoot` |
+| The scope of the structure rules has a floor | all production classes | `unitStructureScopeHasAFloor` fails when the driving adapters, the inbound contract or an application package declaration disappear |
 | The analysis holds source classes only: no test class and no class generated by AOT | all production classes | `analysisHoldsSourceClassesOnly`; proven live on 2026-12-21 against an output directory that still held 23 generated classes |
 | The unit is declared once and exposes primary ports | all production classes | `expenseApprovalIsTheOnlyArchitecturalUnit` fails when the declaration is removed or a second unit appears |
 | The application core is runtime neutral | production classes in `..expenseapproval.application..` and `..expenseapproval.domain..` | `RuntimeLeakingApplicationFixture` and `RuntimeLeakingDomainFixture` are rejected by `runtimeNeutralityRuleRejectsRuntimeTypesInTheCore`; `runtimeNeutralityScopeIsTheProductionCore` pins the matched scope |
@@ -69,8 +102,12 @@ rules run in `HexagonalArchitectureTest`; fixtures live next to the packages the
 | Adapters sit in their packages | production classes that implement the ports, and `ReimbursementTaskHandlers` | no counterexample yet; see Open Questions |
 | jMolecules DDD, CQRS and aggregate repository conventions | all production classes | supplied by jFoundry; none in this repository |
 
+The five structure rules are enabled together by `JFoundryRules.hexagonalUnitStructure`; the
+counterexample tests run each rule on its own, as `HexagonalUnitStructureRules` allows.
+
 Rule sources: the runtime-neutrality rule and the composition-root rule are project policies; the
-unit boundaries and the role rules are constraints of the selected architecture; the guards and
+inbound access policy is an architecture decision that jFoundry's optional structure rules enforce;
+the unit boundaries and the role rules are constraints of the selected architecture; the guards and
 conventions are jFoundry conventions.
 
 **Liveness proofs** (2026-12-21):
@@ -78,6 +115,9 @@ conventions are jFoundry conventions.
 - Runtime neutrality: with Spring removed from the forbidden packages,
   `runtimeNeutralityRuleRejectsRuntimeTypesInTheCore` failed with "Expecting code to raise a
   throwable"; the rule was restored afterwards.
+- Unit structure: the same five rules reported 29 violations on `hexagonal/jpa` before the contract
+  was moved. Each counterexample test now feeds one fixture together with the production classes and
+  expects the rule to name the fixture.
 - Unit boundaries: a fixture that is checked alone passes for the wrong reason, because jMolecules
   evaluates unit boundaries only between the classes a rule is given. The tests therefore feed the
   unit's production classes together with the fixture, and `only(...)` asserts that the fixture was
@@ -99,23 +139,25 @@ conventions are jFoundry conventions.
 4. **The analysis ignores generated proxy classes.** Rejected: requiring `mvn clean` before every
    test run, which nobody remembers after the native build and which would turn the runtime
    neutrality rule red with about 1,600 false violations.
+5. **The inbound access policy is port-only, with a contract-owned vocabulary.** Rejected: direct
+   application access, a valid choice that the `onion/mybatis-plus` branch already shows and that
+   would leave this branch without the inbound boundary; primitives in port signatures, which would
+   give up the typed contract; ports that expose domain value objects, which the structure rules
+   reject and which would tie every adapter to the domain model. Decided on 2026-12-21 after an
+   external architecture review.
+6. **Every application-core package declares its role.** Rejected: a role on the root package only,
+   which the jMolecules role rules cannot see in sub-packages.
+7. **The final approval is three collaborators.** Rejected: one coordinator with nine constructor
+   parameters, which had taken over the whole flow; a parameter object, which would hide the same
+   nine dependencies.
 
 ## Documented Exceptions and Risks
 
-- jMolecules' optional unit-structure rules (`JFoundryRules.hexagonalUnitStructure`) are not
-  adopted. On `hexagonal/jpa` in a clean tree they report 29 violations of four kinds. Eight
-  driving-adapter classes name types of the unit outside its inbound contract: the Kafka listener
-  calls the `PaymentResultProjector` application service, and the web adapter names command objects,
-  identity types and domain types (8). The inbound contract of the command, query and reimbursement
-  ports reaches application internals (13). Application packages lack `@Application` (7).
-  `FinalApprovalCoordinator` has nine constructor parameters (1).
+- Contract types without a role (commands, ids, the actor, read models) are invisible to the
+  jMolecules role rules. The structure rules read package locations and cover them.
 - A type without a role is invisible to the role rules. The unit boundary rule still covers it,
   because it is package based.
 
 ## Open Questions
 
-- Inbound access policy: move the code to the port-only policy and adopt the unit-structure rules
-  (`@Application` on every application package and at most seven constructor parameters included),
-  record direct application access instead and adopt only the rules that do not depend on that
-  policy, or keep all of them out of the demo?
 - The adapter-placement rules have no counterexample fixtures yet.

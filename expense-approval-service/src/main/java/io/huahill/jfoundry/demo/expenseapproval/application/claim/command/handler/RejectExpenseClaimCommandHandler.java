@@ -1,9 +1,8 @@
 package io.huahill.jfoundry.demo.expenseapproval.application.claim.command.handler;
 
 import io.huahill.jfoundry.application.ApplicationService;
-
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.RejectExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.RejectExpenseClaimCommand;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.RejectExpenseClaimUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaim;
@@ -28,7 +27,7 @@ public class RejectExpenseClaimCommandHandler implements RejectExpenseClaimUseCa
             ApprovalRole requiredRole = requiredRole(claim.state());
             support.requireRole(command.actor(), requiredRole);
             claim.reject(
-                    command.actor().userId(), RejectionReason.of(command.reason()), support.now());
+                    support.actorId(command.actor()), RejectionReason.of(command.reason()), support.now());
             support.save(claim);
             return null;
         });

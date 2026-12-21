@@ -6,20 +6,22 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalActor;
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.AddExpenseItemCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByFinanceCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByManagerCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalActor;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.AddExpenseItemCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByFinanceCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByManagerCommand;
 import io.huahill.jfoundry.demo.expenseapproval.application.approval.FinalApprovalCoordinator;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.RejectExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.RemoveExpenseItemCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ReopenExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.SubmitExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.UpdateExpenseItemCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.WithdrawExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.RejectExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.RemoveExpenseItemCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ReopenExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.SubmitExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.UpdateExpenseItemCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.WithdrawExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ItemId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseCategory;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ExpenseCategory;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaim;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseItem;
@@ -49,9 +51,9 @@ class ExpenseClaimCommandHandlersTest {
     private static final Instant NOW = Instant.parse("2026-07-12T08:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
     private static final UserId EMPLOYEE_ID = UserId.of("employee-1");
-    private static final ApprovalActor EMPLOYEE = new ApprovalActor(EMPLOYEE_ID, ApprovalRole.EMPLOYEE);
-    private static final ApprovalActor MANAGER = new ApprovalActor(UserId.of("manager-1"), ApprovalRole.MANAGER);
-    private static final ApprovalActor FINANCE = new ApprovalActor(UserId.of("finance-1"), ApprovalRole.FINANCE);
+    private static final ApprovalActor EMPLOYEE = new ApprovalActor("employee-1", ApprovalRole.EMPLOYEE);
+    private static final ApprovalActor MANAGER = new ApprovalActor("manager-1", ApprovalRole.MANAGER);
+    private static final ApprovalActor FINANCE = new ApprovalActor("finance-1", ApprovalRole.FINANCE);
 
     @Mock
     private ExpenseClaimRepository repository;
@@ -79,15 +81,15 @@ class ExpenseClaimCommandHandlersTest {
                 ExpenseClaimId.of("claim-items"), EMPLOYEE_ID, "Visit", NOW.minusSeconds(1));
         when(repository.findById(claim.id())).thenReturn(claim);
 
-        ExpenseItemId itemId = new AddExpenseItemCommandHandler(support).addItem(
-                new AddExpenseItemCommand(EMPLOYEE, claim.id(), LocalDate.of(2026, 7, 10),
+        ItemId itemId = new AddExpenseItemCommandHandler(support).addItem(
+                new AddExpenseItemCommand(EMPLOYEE, ClaimId.of(claim.id().value()), LocalDate.of(2026, 7, 10),
                         ExpenseCategory.TRAVEL, new BigDecimal("10.00"), "Taxi", null));
         new UpdateExpenseItemCommandHandler(support).updateItem(
-                new UpdateExpenseItemCommand(EMPLOYEE, claim.id(), itemId,
+                new UpdateExpenseItemCommand(EMPLOYEE, ClaimId.of(claim.id().value()), itemId,
                         LocalDate.of(2026, 7, 11), ExpenseCategory.MEAL,
                         new BigDecimal("20.00"), "Dinner", "receipt-1"));
         new RemoveExpenseItemCommandHandler(support).removeItem(
-                new RemoveExpenseItemCommand(EMPLOYEE, claim.id(), itemId));
+                new RemoveExpenseItemCommand(EMPLOYEE, ClaimId.of(claim.id().value()), itemId));
 
         assertThat(claim.items()).isEmpty();
         verify(repository, times(3)).modify(claim);
@@ -97,18 +99,18 @@ class ExpenseClaimCommandHandlersTest {
     void employeeLifecycleHandlersPreserveStateTransitions() {
         ExpenseClaim withdrawn = draftWithItem("claim-withdraw", "100.00");
         ExpenseClaim rejected = submittedClaim("claim-reopen", "100.00");
-        rejected.reject(MANAGER.userId(),
+        rejected.reject(UserId.of(MANAGER.userId()),
                 io.huahill.jfoundry.demo.expenseapproval.domain.model.RejectionReason.of("Fix it"),
                 NOW.minusMillis(500));
         when(repository.findById(withdrawn.id())).thenReturn(withdrawn);
         when(repository.findById(rejected.id())).thenReturn(rejected);
 
         new SubmitExpenseClaimCommandHandler(support).submit(
-                new SubmitExpenseClaimCommand(EMPLOYEE, withdrawn.id()));
+                new SubmitExpenseClaimCommand(EMPLOYEE, ClaimId.of(withdrawn.id().value())));
         new WithdrawExpenseClaimCommandHandler(support).withdraw(
-                new WithdrawExpenseClaimCommand(EMPLOYEE, withdrawn.id()));
+                new WithdrawExpenseClaimCommand(EMPLOYEE, ClaimId.of(withdrawn.id().value())));
         new ReopenExpenseClaimCommandHandler(support).reopen(
-                new ReopenExpenseClaimCommand(EMPLOYEE, rejected.id()));
+                new ReopenExpenseClaimCommand(EMPLOYEE, ClaimId.of(rejected.id().value())));
 
         assertThat(withdrawn.state()).isEqualTo(ClaimState.WITHDRAWN);
         assertThat(rejected.state()).isEqualTo(ClaimState.DRAFT);
@@ -118,7 +120,7 @@ class ExpenseClaimCommandHandlersTest {
 
     @Test
     void approvalHandlersDelegateToTheCoordinatorWithoutOwningTheTransaction() {
-        ExpenseClaimId id = ExpenseClaimId.of("claim-1");
+        ClaimId id = ClaimId.of("claim-1");
         ApproveExpenseClaimByManagerCommand manager =
                 new ApproveExpenseClaimByManagerCommand(MANAGER, id);
         ApproveExpenseClaimByFinanceCommand finance =
@@ -138,11 +140,11 @@ class ExpenseClaimCommandHandlersTest {
         RejectExpenseClaimCommandHandler handler = new RejectExpenseClaimCommandHandler(support);
 
         assertThatThrownBy(() -> handler.reject(
-                new RejectExpenseClaimCommand(FINANCE, claim.id(), "Missing receipt")))
+                new RejectExpenseClaimCommand(FINANCE, ClaimId.of(claim.id().value()), "Missing receipt")))
                 .isInstanceOf(InvalidArgumentException.class)
                 .hasMessageContaining("MANAGER");
 
-        handler.reject(new RejectExpenseClaimCommand(MANAGER, claim.id(), "Missing receipt"));
+        handler.reject(new RejectExpenseClaimCommand(MANAGER, ClaimId.of(claim.id().value()), "Missing receipt"));
         assertThat(claim.state()).isEqualTo(ClaimState.REJECTED);
         verify(repository).modify(claim);
     }
@@ -161,7 +163,7 @@ class ExpenseClaimCommandHandlersTest {
                 new ExpenseItem(
                         ExpenseItemId.of("item-" + claimId),
                         LocalDate.of(2026, 7, 10),
-                        ExpenseCategory.TRAVEL,
+                        io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseCategory.TRAVEL,
                         Money.positiveCny(new BigDecimal(amount)),
                         "Taxi",
                         "receipt-1"),

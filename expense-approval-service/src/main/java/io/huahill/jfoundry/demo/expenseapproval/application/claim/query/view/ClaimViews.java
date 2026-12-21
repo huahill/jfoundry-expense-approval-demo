@@ -5,9 +5,18 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
-
 public final class ClaimViews {
+
+    /// The state of a claim as the read models show it. It mirrors the domain vocabulary by name,
+    /// so a driving adapter never needs the domain enum.
+    public enum ClaimState {
+        DRAFT,
+        PENDING_MANAGER,
+        PENDING_FINANCE,
+        APPROVED,
+        REJECTED,
+        WITHDRAWN
+    }
 
     private ClaimViews() {
     }

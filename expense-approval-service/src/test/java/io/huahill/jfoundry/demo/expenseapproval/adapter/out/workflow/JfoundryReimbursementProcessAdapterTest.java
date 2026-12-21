@@ -7,9 +7,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.PaymentOutcome;
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.ReimbursementEntry;
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.ReimbursementPlan;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.PaymentOutcome;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementEntry;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementPlan;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementRecordPort;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.huahill.jfoundry.application.transaction.TransactionCallback;

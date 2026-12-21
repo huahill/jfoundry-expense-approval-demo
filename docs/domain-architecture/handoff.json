@@ -1,13 +1,13 @@
 {
   "contract_version": "1.1",
   "lineage_id": "da-lineage-expense-approval-demo-hexagonal-jpa",
-  "handoff_id": "da-handoff-expense-approval-demo-hexagonal-jpa-r1",
-  "revision": 1,
-  "kind": "final",
-  "parent_handoff_id": null,
+  "handoff_id": "da-handoff-expense-approval-demo-hexagonal-jpa-r2",
+  "revision": 2,
+  "kind": "revision",
+  "parent_handoff_id": "da-handoff-expense-approval-demo-hexagonal-jpa-r1",
   "status": "active",
   "request": {
-    "outcome": "Record the domain, architecture and jFoundry decisions of the expense approval demo on branch hexagonal/jpa so that later changes start from them.",
+    "outcome": "Record the domain, architecture and jFoundry decisions of the expense approval demo on branch hexagonal/jpa so that later changes start from them. Revision 2 records the decisions taken after the architecture review of 2026-12-21.",
     "process_companion": null
   },
   "scope": {
@@ -23,7 +23,7 @@
   "producer": {
     "skill": "domain-architecture-workflow",
     "plugin_version": "0.13.1",
-    "generated_at": "2026-12-21T09:48:41+08:00"
+    "generated_at": "2026-12-21T10:46:46+08:00"
   },
   "phases": [
     {
@@ -93,6 +93,43 @@
       {
         "decision_ref": "composition-root",
         "statement": "The composition root lives outside the unit in `io.huahill.jfoundry.demo.boot`; it is excluded from the unit boundary check only.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "docs/domain-architecture/03-architecture-guidance.md#durable-decisions"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      },
+      {
+        "decision_ref": "inbound-access-policy",
+        "statement": "The inbound access policy is port-only: a driving adapter names primary ports and their contract models only. The contract owns its vocabulary and the handlers translate it into domain types; the unit-structure rules of jFoundry enforce it.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "docs/domain-architecture/03-architecture-guidance.md#inbound-contract",
+          "expense-approval-service/src/test/java/io/huahill/jfoundry/demo/expenseapproval/HexagonalArchitectureTest.java"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      },
+      {
+        "decision_ref": "application-roles",
+        "statement": "Every application-core package declares `@Application`; the reimbursement `port.out` package also declares `@SecondaryPort`, so that the model of its record port is exposed with the port.",
+        "original_status": "confirmed",
+        "evidence_refs": [
+          "docs/domain-architecture/03-architecture-guidance.md#responsibility-boundaries"
+        ],
+        "acceptance": {
+          "status": "not-required",
+          "source_ref": null
+        }
+      },
+      {
+        "decision_ref": "final-approval-shape",
+        "statement": "The final approval is split into the approval path, the monthly-limit guard and the final-approval executor; application services take at most seven constructor parameters.",
         "original_status": "confirmed",
         "evidence_refs": [
           "docs/domain-architecture/03-architecture-guidance.md#durable-decisions"
@@ -174,7 +211,6 @@
   },
   "blockers": [],
   "open_questions": [
-    "Inbound access policy: move the code to port-only access and adopt jFoundry's unit-structure rules (a role on every application package and at most seven constructor parameters included), record direct application access instead and adopt only the rules that do not depend on that policy, or keep all of them out of the demo?",
     "The adapter placement rules have no counterexample fixtures yet.",
     "Whether a withdrawn claim may return to DRAFT is not stated; the transition table says no."
   ],
@@ -194,7 +230,7 @@
       "phase": "architecture-guidance",
       "kind": "result",
       "path": "docs/domain-architecture/03-architecture-guidance.md",
-      "content_digest": "sha256:601fc5e463ead1b919ecbc5523820525d6407071062bdcdc9ceb0dfd6e8e7ea7",
+      "content_digest": "sha256:f19ce1416953d108ee4a1720911a00e50bc87f3b445a08517f86b21dde25a948",
       "status": "active",
       "classification": "public",
       "redaction_required": false
@@ -204,7 +240,7 @@
       "phase": "jfoundry-implementation-guidance",
       "kind": "result",
       "path": "docs/domain-architecture/04-jfoundry-implementation-guidance.md",
-      "content_digest": "sha256:eae5883149a682844b4317a9fa0c79ea740bc8a468930d31737a65c9802a5a92",
+      "content_digest": "sha256:991715f50e11c047b5270c5842951ccec6616db8140ac3253592bca35f371088",
       "status": "active",
       "classification": "public",
       "redaction_required": false
@@ -227,5 +263,20 @@
     "next_owner": "user",
     "recommended_next_step": "The demo is implemented and verified. Pick an open question from docs/domain-architecture/03-architecture-guidance.md, or a new requirement, and plan it from these records."
   },
-  "invalidation": []
+  "invalidation": [
+    {
+      "source_ref": "inbound-access-policy",
+      "invalidates": [
+        "architecture-guidance-result: the inbound access policy was proposed, not decided and not enforced",
+        "architecture-guidance-result: `@Application` was declared on the root package only",
+        "architecture-guidance-result: adopting the unit-structure rules was an open question",
+        "jfoundry-implementation-guidance-result: port ownership named no contract vocabulary"
+      ],
+      "reason": "An external architecture review found the record, the code and the tests at odds. The owner decided on port-only access with a contract-owned vocabulary, a role on every application package and a narrower final approval on 2026-12-21; the code followed and jFoundry's unit-structure rules now enforce it.",
+      "changed_evidence": [
+        "expense-approval-service/src/main/java/io/huahill/jfoundry/demo/expenseapproval"
+      ],
+      "return_phase": "architecture-guidance"
+    }
+  ]
 }

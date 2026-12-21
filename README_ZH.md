@@ -60,12 +60,13 @@ jfoundry-expense-approval-demo/
 expenseapproval
 ├── domain                    聚合、值对象、Repository、状态机与领域策略
 ├── application
-│   ├── claim/command         命令与处理器；port/in 放置命令 Primary Port
-│   ├── claim/query           查询服务与视图模型；port/in 与 port/out 放置边界契约
-│   ├── approval              最终审批；port/out 放置已审批金额 Port
-│   ├── payment               支付投影；port/out 放置其持久化 Port
-│   ├── reimbursement         报销付款流程的任务步骤与运维入口；port/in 与 port/out
-│   └── identity              审批参与者与角色
+│   ├── claim/command         命令处理器；port/in 放置命令 Primary Port 及其命令对象
+│   ├── claim/port            入站契约使用的标识（ClaimId、ItemId）
+│   ├── claim/query           查询服务；port/in、port/out、view 中的读模型、failure 中的失败类型
+│   ├── approval              审批路径、月度额度锁、终审执行；port/out
+│   ├── payment               支付结果投影；port/in 供 Kafka 监听器使用，port/out 对接持久化
+│   ├── reimbursement         报销付款流程的任务步骤与运维入口；port/in、port/out 与 view
+│   └── identity/port         入站契约中的操作者（审批参与者与角色）
 └── adapter
     ├── in                    HTTP、Kafka 与工作流的 Primary Adapter
     │   ├── web
@@ -87,8 +88,12 @@ expenseapproval
 DDD 规则。本分支选择 `adapter.in/out` 包约定；`adapter.primary/secondary` 是等价替代，但同一
 项目不能混用两套词汇。
 
-`ClaimViews` 位于中立的 `application.claim.query.view`，因为入站与出站查询契约都会使用它。
-它归 application 的报销查询能力所有，不归任一 Port 方向，也不属于领域模型或出站 Adapter 实现。
+入站访问策略是 Port-only：驱动适配器只引用入站 Port 及其暴露的模型，不引用应用服务，也不引用
+领域类型。入站契约拥有自己的词汇——`ClaimId`、`ItemId`、`ExpenseCategory`、`ApprovalActor` 以及
+`ClaimViews` 中的状态——由命令处理器和服务把它们翻译成领域类型。`ClaimViews` 位于中立的
+`application.claim.query.view`，因为入站与出站查询契约都会使用它；`ReimbursementRecord` 与
+`PaymentOutcome` 出于同样的原因位于 `application.reimbursement.view`。它们都归 application 的
+业务能力所有，不归任一 Port 方向，也不属于领域模型或 Adapter 实现。
 
 各机制承担不同职责：
 
@@ -209,9 +214,12 @@ PostgreSQL 模板，由 `V3__workflow_and_reimbursement.sql` 安装。
 `jfoundry-test-support`。
 
 `HexagonalArchitectureTest` 只分析生产代码。它把 jfoundry 的守卫规则与带单元意识的
-Hexagonal 规则组合起来，并加入两条各带 `…Fixture` 反例的项目规则：应用核心保持运行时中立
+Hexagonal 规则组合起来，为 Port-only 的入站访问策略启用 jfoundry 的单元结构规则，并加入两条
+项目规则。项目可能违反的每条规则都配有 `…Fixture` 反例：应用核心保持运行时中立
 （`application` 与 `domain` 中不得出现 Spring、Jakarta、MyBatis-Plus、Quarkus、Helidon 类型），
-单元不得依赖组合根。这些决策记录在 `AGENTS.md` 与 `docs/domain-architecture/` 中。
+单元不得依赖组合根，驱动适配器只引用入站契约，入站契约不依赖应用内部，每个应用包都声明
+`@Application`，应用服务的构造参数不超过七个。这些决策记录在 `AGENTS.md` 与
+`docs/domain-architecture/` 中。
 
 构建示例前，先安装本地 jfoundry 检出：
 

@@ -6,7 +6,7 @@ import tools.jackson.databind.ObjectMapper;
 import io.huahill.jfoundry.demo.contracts.EventEnvelope;
 import io.huahill.jfoundry.demo.contracts.ReimbursementPaidV1;
 import io.huahill.jfoundry.demo.contracts.ReimbursementPaymentFailedV1;
-import io.huahill.jfoundry.demo.expenseapproval.application.payment.PaymentResultProjector;
+import io.huahill.jfoundry.demo.expenseapproval.application.payment.port.in.PaymentResultUseCase;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,9 +18,9 @@ class PaymentResultKafkaListenerTest {
     private static final Instant NOW = Instant.parse("2026-07-13T08:00:00Z");
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final PaymentResultProjector projector = mock(PaymentResultProjector.class);
+    private final PaymentResultUseCase paymentResults = mock(PaymentResultUseCase.class);
     private final PaymentResultKafkaListener listener =
-            new PaymentResultKafkaListener(objectMapper, projector);
+            new PaymentResultKafkaListener(objectMapper, paymentResults);
 
     @Test
     void routesPaidEvent() throws Exception {
@@ -30,7 +30,7 @@ class PaymentResultKafkaListenerTest {
 
         listener.onMessage(objectMapper.writeValueAsString(event));
 
-        verify(projector).projectPaid(event);
+        verify(paymentResults).projectPaid(event);
     }
 
     @Test
@@ -42,7 +42,7 @@ class PaymentResultKafkaListenerTest {
 
         listener.onMessage(objectMapper.writeValueAsString(event));
 
-        verify(projector).projectFailed(event);
+        verify(paymentResults).projectFailed(event);
     }
 
     @Test

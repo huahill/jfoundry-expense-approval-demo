@@ -7,11 +7,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.PaymentOutcome;
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.ReimbursementPlan;
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.ReimbursementRecord;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.PaymentOutcome;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementPlan;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.ReimbursementRecord;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementRecordPort;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.huahill.jfoundry.application.transaction.TransactionOptions;
 import io.huahill.jfoundry.application.transaction.TransactionPropagation;
@@ -128,7 +129,7 @@ public class JfoundryReimbursementProcessAdapter
     @Override
     public Optional<ReimbursementRecord> find(ExpenseClaimId claimId) {
         return query(() -> records.find(claimId).map(entry -> new ReimbursementRecord(
-                claimId,
+                ClaimId.of(claimId.value()),
                 entry.workflowId(),
                 snapshot(entry.workflowId()).workflow().status().name(),
                 entry.outcome(),

@@ -3,10 +3,12 @@ package io.huahill.jfoundry.demo.expenseapproval.application.claim.command.handl
 import java.time.Clock;
 import java.time.Instant;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalActor;
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalActor;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaim;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.domain.model.UserId;
 import io.huahill.jfoundry.demo.expenseapproval.domain.repository.ExpenseClaimRepository;
 import io.huahill.jfoundry.application.exception.InvalidArgumentException;
 import io.huahill.jfoundry.application.exception.NotFoundException;
@@ -27,12 +29,17 @@ public final class ExpenseClaimCommandSupport {
         this.transactions = transactions;
     }
 
-    ExpenseClaim load(ExpenseClaimId id) {
-        ExpenseClaim claim = repository.findById(id);
+    ExpenseClaim load(ClaimId id) {
+        ExpenseClaim claim = repository.findById(ExpenseClaimId.of(id.value()));
         if (claim == null) {
             throw new NotFoundException("Expense claim not found: " + id.value());
         }
         return claim;
+    }
+
+    /// The domain user id of the actor a command names.
+    static UserId actorId(ApprovalActor actor) {
+        return UserId.of(actor.userId());
     }
 
     void requireRole(ApprovalActor actor, ApprovalRole requiredRole) {

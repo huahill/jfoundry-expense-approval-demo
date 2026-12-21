@@ -2,11 +2,11 @@ package io.huahill.jfoundry.demo.expenseapproval.adapter.in.workflow;
 
 import java.util.Objects;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.ReimbursementPlan;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementPlan;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementTasks;
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.ReimbursementWait.Pending;
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.ReimbursementWait.ResultAvailable;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementWait.Pending;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementWait.ResultAvailable;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
 import io.huahill.jfoundry.application.workflow.Handlers;
 import io.huahill.jfoundry.application.workflow.TaskResult;
 import io.huahill.jfoundry.domain.workflow.ContextKey;
@@ -39,7 +39,7 @@ public class ReimbursementTaskHandlers {
     public Handlers handlers() {
         Handlers handlers = new Handlers();
         handlers.register(ReimbursementPlan.AWAIT_PAYMENT_RESULT_HANDLER, context -> {
-            ExpenseClaimId claimId = ExpenseClaimId.of(context.context().require(CLAIM_ID));
+            ClaimId claimId = ClaimId.of(context.context().require(CLAIM_ID));
             return switch (tasks.awaitPaymentResult(claimId)) {
                 // A result that is already there completes the step without an asynchronous wait.
                 case ResultAvailable available -> TaskResult.success();
@@ -49,7 +49,7 @@ public class ReimbursementTaskHandlers {
             };
         });
         handlers.register(ReimbursementPlan.SETTLE_HANDLER, context -> {
-            tasks.settle(ExpenseClaimId.of(context.context().require(CLAIM_ID)));
+            tasks.settle(ClaimId.of(context.context().require(CLAIM_ID)));
             return TaskResult.success();
         });
         return handlers;

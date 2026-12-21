@@ -1,6 +1,8 @@
-package io.huahill.jfoundry.demo.expenseapproval.application.reimbursement;
+package io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in;
 
 import java.time.Duration;
+
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.PaymentOutcome;
 
 /// Outcome of checking for the payment result of a claim.
 public sealed interface ReimbursementWait permits ReimbursementWait.ResultAvailable, ReimbursementWait.Pending {

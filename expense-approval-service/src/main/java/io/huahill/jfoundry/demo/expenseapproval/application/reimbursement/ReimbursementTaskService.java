@@ -7,11 +7,14 @@ import java.util.Optional;
 
 import io.huahill.jfoundry.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort.PaymentStatusProjection;
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.ReimbursementWait.Pending;
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.ReimbursementWait.ResultAvailable;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementWait.Pending;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementWait.ResultAvailable;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementTasks;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementWait;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.PaymentOutcome;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementRecordPort;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
 import io.huahill.jfoundry.application.ApplicationService;
 
 /// The business meaning of the two reimbursement steps. The workflow engine decides when a step
@@ -39,7 +42,7 @@ public class ReimbursementTaskService implements ReimbursementTasks {
     /// A result that arrived before this step ran completes the wait immediately. That covers a
     /// payment result the workflow was not waiting for yet.
     @Override
-    public ReimbursementWait awaitPaymentResult(ExpenseClaimId claimId) {
+    public ReimbursementWait awaitPaymentResult(ClaimId claimId) {
         return paymentResult(claimId)
                 .map(projection -> (ReimbursementWait) new ResultAvailable(
                         PaymentOutcome.valueOf(projection.status())))
@@ -49,14 +52,14 @@ public class ReimbursementTaskService implements ReimbursementTasks {
     /// The payment projection is the record of the result, so the settlement reads it from there
     /// instead of relying on the workflow to carry it between the two steps.
     @Override
-    public void settle(ExpenseClaimId claimId) {
+    public void settle(ClaimId claimId) {
         PaymentStatusProjection result = paymentResult(claimId).orElseThrow(() ->
                 new IllegalStateException("Reimbursement of claim " + claimId.value()
                         + " cannot be settled without a payment result"));
-        recordPort.settle(claimId, PaymentOutcome.valueOf(result.status()), clock.instant());
+        recordPort.settle(ExpenseClaimId.of(claimId.value()), PaymentOutcome.valueOf(result.status()), clock.instant());
     }
 
-    private Optional<PaymentStatusProjection> paymentResult(ExpenseClaimId claimId) {
+    private Optional<PaymentStatusProjection> paymentResult(ClaimId claimId) {
         return paymentStatusPort.find(claimId.value());
     }
 }

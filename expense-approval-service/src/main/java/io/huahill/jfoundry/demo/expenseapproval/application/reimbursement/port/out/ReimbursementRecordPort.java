@@ -3,8 +3,8 @@ package io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.
 import java.time.Instant;
 import java.util.Optional;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.PaymentOutcome;
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.ReimbursementEntry;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.PaymentOutcome;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementEntry;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 

@@ -12,6 +12,7 @@ import io.huahill.jfoundry.demo.expenseapproval.adapter.out.persistence.claim.Ex
 import io.huahill.jfoundry.demo.expenseapproval.adapter.out.persistence.claim.ExpenseItemEntity;
 import io.huahill.jfoundry.demo.expenseapproval.adapter.out.projection.payment.PaymentStatusEntity;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.port.out.ExpenseClaimViewPort;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ActionView;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimDetail;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimSummary;
@@ -85,7 +86,7 @@ public class JpaExpenseClaimViewAdapter
                         entity.id(),
                         entity.claimantId(),
                         entity.title(),
-                        ClaimState.valueOf(entity.state()),
+                        ClaimViews.ClaimState.valueOf(entity.state()),
                         entity.totalAmount(),
                         entity.createdAt(),
                         entity.updatedAt(),
@@ -93,7 +94,7 @@ public class JpaExpenseClaimViewAdapter
                         entity.completedAt(),
                         entity.items().stream().map(JpaExpenseClaimViewAdapter::toView).toList(),
                         entity.actions().stream().map(JpaExpenseClaimViewAdapter::toView).toList(),
-                        toPayment(ClaimState.valueOf(entity.state()), entityManager.find(
+                        toPayment(ClaimViews.ClaimState.valueOf(entity.state()), entityManager.find(
                                 PaymentStatusEntity.class, entity.id())))));
     }
 
@@ -142,7 +143,7 @@ public class JpaExpenseClaimViewAdapter
 
     private static ClaimSummary toSummary(
             ExpenseClaimEntity entity, PaymentStatusEntity payment) {
-        ClaimState state = ClaimState.valueOf(entity.state());
+        ClaimViews.ClaimState state = ClaimViews.ClaimState.valueOf(entity.state());
         return new ClaimSummary(
                 entity.id(),
                 entity.claimantId(),
@@ -153,8 +154,8 @@ public class JpaExpenseClaimViewAdapter
                 toPayment(state, payment));
     }
 
-    private static PaymentView toPayment(ClaimState claimState, PaymentStatusEntity payment) {
-        if (claimState != ClaimState.APPROVED || payment == null) {
+    private static PaymentView toPayment(ClaimViews.ClaimState claimState, PaymentStatusEntity payment) {
+        if (claimState != ClaimViews.ClaimState.APPROVED || payment == null) {
             return PaymentView.forState(claimState);
         }
         return new PaymentView(

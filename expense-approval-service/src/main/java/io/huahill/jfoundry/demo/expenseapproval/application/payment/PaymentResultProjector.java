@@ -9,16 +9,15 @@ import io.huahill.jfoundry.demo.contracts.ReimbursementPaidV1;
 import io.huahill.jfoundry.demo.contracts.ReimbursementPaymentFailedV1;
 import io.huahill.jfoundry.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort;
 import io.huahill.jfoundry.demo.expenseapproval.application.payment.port.out.PaymentStatusProjectionPort.PaymentStatusProjection;
-import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.PaymentOutcome;
+import io.huahill.jfoundry.demo.expenseapproval.application.payment.port.in.PaymentResultUseCase;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.PaymentOutcome;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
 import io.huahill.jfoundry.application.inbox.InboxExecutionResult;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;
 
 @ApplicationService
-public class PaymentResultProjector {
-
-    public static final String CONSUMER_NAME = "expense-approval.payment-result-projector.v1";
+public class PaymentResultProjector implements PaymentResultUseCase {
 
     private final InboxTemplate inboxTemplate;
     private final PaymentStatusProjectionPort projectionPort;

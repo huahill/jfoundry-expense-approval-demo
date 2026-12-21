@@ -2,17 +2,17 @@ package io.huahill.jfoundry.demo.expenseapproval.adapter.in.web.claim;
 
 import java.net.URI;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalActor;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.AddExpenseItemCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByFinanceCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByManagerCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.CreateExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.RejectExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.RemoveExpenseItemCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ReopenExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.SubmitExpenseClaimCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.UpdateExpenseItemCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.WithdrawExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalActor;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.AddExpenseItemCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByFinanceCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByManagerCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.CreateExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.RejectExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.RemoveExpenseItemCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ReopenExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.SubmitExpenseClaimCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.UpdateExpenseItemCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.WithdrawExpenseClaimCommand;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.AddExpenseItemUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByFinanceUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByManagerUseCase;
@@ -23,11 +23,11 @@ import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.i
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.SubmitExpenseClaimUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.UpdateExpenseItemUseCase;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.WithdrawExpenseClaimUseCase;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ItemId;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.PageQuery;
 import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.port.in.ExpenseClaimQueryUseCase;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseItemId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.view.ClaimViews.ClaimState;
 import io.huahill.jfoundry.demo.expenseapproval.adapter.in.web.claim.request.ClaimRequests.CreateClaimRequest;
 import io.huahill.jfoundry.demo.expenseapproval.adapter.in.web.claim.request.ClaimRequests.ExpenseItemRequest;
 import io.huahill.jfoundry.demo.expenseapproval.adapter.in.web.claim.request.ClaimRequests.RejectClaimRequest;
@@ -99,7 +99,7 @@ public class ExpenseClaimController {
             @RequestHeader("X-User-Id") String userId,
             @RequestHeader("X-User-Role") String role,
             @Valid @RequestBody CreateClaimRequest request) {
-        ExpenseClaimId id = createExpenseClaim.create(
+        ClaimId id = createExpenseClaim.create(
                 new CreateExpenseClaimCommand(actor(userId, role), request.title()));
         return ResponseEntity.created(URI.create("/api/claims/" + id.value())).build();
     }
@@ -111,7 +111,7 @@ public class ExpenseClaimController {
             @PathVariable String claimId,
             @Valid @RequestBody ExpenseItemRequest request) {
         addExpenseItem.addItem(new AddExpenseItemCommand(
-                actor(userId, role), ExpenseClaimId.of(claimId),
+                actor(userId, role), ClaimId.of(claimId),
                 request.expenseDate(), request.category(), request.amount(),
                 request.description(), request.receiptReference()));
         return ResponseEntity.noContent().build();
@@ -125,7 +125,7 @@ public class ExpenseClaimController {
             @PathVariable String itemId,
             @Valid @RequestBody ExpenseItemRequest request) {
         updateExpenseItem.updateItem(new UpdateExpenseItemCommand(
-                actor(userId, role), ExpenseClaimId.of(claimId), ExpenseItemId.of(itemId),
+                actor(userId, role), ClaimId.of(claimId), ItemId.of(itemId),
                 request.expenseDate(), request.category(), request.amount(),
                 request.description(), request.receiptReference()));
         return ResponseEntity.noContent().build();
@@ -138,7 +138,7 @@ public class ExpenseClaimController {
             @PathVariable String claimId,
             @PathVariable String itemId) {
         removeExpenseItem.removeItem(new RemoveExpenseItemCommand(
-                actor(userId, role), ExpenseClaimId.of(claimId), ExpenseItemId.of(itemId)));
+                actor(userId, role), ClaimId.of(claimId), ItemId.of(itemId)));
         return ResponseEntity.noContent().build();
     }
 
@@ -148,7 +148,7 @@ public class ExpenseClaimController {
             @RequestHeader("X-User-Role") String role,
             @PathVariable String claimId) {
         submitExpenseClaim.submit(new SubmitExpenseClaimCommand(
-                actor(userId, role), ExpenseClaimId.of(claimId)));
+                actor(userId, role), ClaimId.of(claimId)));
         return ResponseEntity.noContent().build();
     }
 
@@ -158,7 +158,7 @@ public class ExpenseClaimController {
             @RequestHeader("X-User-Role") String role,
             @PathVariable String claimId) {
         withdrawExpenseClaim.withdraw(new WithdrawExpenseClaimCommand(
-                actor(userId, role), ExpenseClaimId.of(claimId)));
+                actor(userId, role), ClaimId.of(claimId)));
         return ResponseEntity.noContent().build();
     }
 
@@ -168,7 +168,7 @@ public class ExpenseClaimController {
             @RequestHeader("X-User-Role") String role,
             @PathVariable String claimId) {
         reopenExpenseClaim.reopen(new ReopenExpenseClaimCommand(
-                actor(userId, role), ExpenseClaimId.of(claimId)));
+                actor(userId, role), ClaimId.of(claimId)));
         return ResponseEntity.noContent().build();
     }
 
@@ -178,7 +178,7 @@ public class ExpenseClaimController {
             @RequestHeader("X-User-Role") String role,
             @PathVariable String claimId) {
         approveExpenseClaimByManager.approveByManager(new ApproveExpenseClaimByManagerCommand(
-                actor(userId, role), ExpenseClaimId.of(claimId)));
+                actor(userId, role), ClaimId.of(claimId)));
         return ResponseEntity.noContent().build();
     }
 
@@ -188,7 +188,7 @@ public class ExpenseClaimController {
             @RequestHeader("X-User-Role") String role,
             @PathVariable String claimId) {
         approveExpenseClaimByFinance.approveByFinance(new ApproveExpenseClaimByFinanceCommand(
-                actor(userId, role), ExpenseClaimId.of(claimId)));
+                actor(userId, role), ClaimId.of(claimId)));
         return ResponseEntity.noContent().build();
     }
 
@@ -199,7 +199,7 @@ public class ExpenseClaimController {
             @PathVariable String claimId,
             @Valid @RequestBody RejectClaimRequest request) {
         rejectExpenseClaim.reject(new RejectExpenseClaimCommand(
-                actor(userId, role), ExpenseClaimId.of(claimId), request.reason()));
+                actor(userId, role), ClaimId.of(claimId), request.reason()));
         return ResponseEntity.noContent().build();
     }
 
@@ -240,7 +240,7 @@ public class ExpenseClaimController {
             @RequestHeader("X-User-Role") String role,
             @PathVariable String claimId) {
         return ClaimResponses.from(expenseClaimQueries.getDetail(
-                actor(userId, role), ExpenseClaimId.of(claimId)));
+                actor(userId, role), ClaimId.of(claimId)));
     }
 
     private ApprovalActor actor(String userId, String role) {

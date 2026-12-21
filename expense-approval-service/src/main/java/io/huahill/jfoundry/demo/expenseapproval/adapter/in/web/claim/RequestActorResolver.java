@@ -1,8 +1,7 @@
 package io.huahill.jfoundry.demo.expenseapproval.adapter.in.web.claim;
 
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalActor;
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
-import io.huahill.jfoundry.demo.expenseapproval.domain.model.UserId;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalActor;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
 import io.huahill.jfoundry.application.exception.InvalidArgumentException;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +16,7 @@ public class RequestActorResolver {
             throw new InvalidArgumentException("X-User-Role must not be blank");
         }
         try {
-            return new ApprovalActor(UserId.of(userId), ApprovalRole.valueOf(role.trim().toUpperCase()));
+            return new ApprovalActor(userId.trim(), ApprovalRole.valueOf(role.trim().toUpperCase()));
         } catch (IllegalArgumentException exception) {
             throw new InvalidArgumentException("Unknown X-User-Role: " + role, exception);
         }

@@ -12,10 +12,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.huahill.jfoundry.demo.expenseapproval.application.approval.port.out.ApprovedExpenseAmountPort;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByFinanceCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.ApproveExpenseClaimByManagerCommand;
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalActor;
-import io.huahill.jfoundry.demo.expenseapproval.application.identity.ApprovalRole;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByFinanceCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.command.port.in.ApproveExpenseClaimByManagerCommand;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalActor;
+import io.huahill.jfoundry.demo.expenseapproval.application.identity.port.in.ApprovalRole;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ClaimState;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseCategory;
@@ -54,7 +55,7 @@ class FinalApprovalCoordinatorTest {
     private static final Instant NOW = Instant.parse("2026-07-31T16:30:00Z");
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Shanghai");
     private static final UserId EMPLOYEE = UserId.of("employee-1");
-    private static final ApprovalActor MANAGER = new ApprovalActor(UserId.of("manager-1"), ApprovalRole.MANAGER);
+    private static final ApprovalActor MANAGER = new ApprovalActor("manager-1", ApprovalRole.MANAGER);
 
     @Mock ExpenseClaimRepository repository;
     @Mock ApprovedExpenseAmountPort approvedExpenseAmountPort;
@@ -72,16 +73,23 @@ class FinalApprovalCoordinatorTest {
             return new LockHandle(key, true, () -> boundaries.add("unlock:" + key.value()));
         };
         LockExecutor locks = LockExecutor.create(client);
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         coordinator = new FinalApprovalCoordinator(
                 repository,
-                approvedExpenseAmountPort,
-                reimbursementPort,
-                new MonthlyExpenseLimitPolicy(Money.cny("10000.00")),
-                locks,
                 transactions,
-                Clock.fixed(NOW, ZoneOffset.UTC),
-                BUSINESS_ZONE,
-                Duration.ofSeconds(2));
+                clock,
+                new MonthlyLimitGuard(
+                        locks,
+                        transactions,
+                        clock,
+                        BUSINESS_ZONE,
+                        Duration.ofSeconds(2),
+                        new FinalApprovalExecutor(
+                                repository,
+                                approvedExpenseAmountPort,
+                                reimbursementPort,
+                                new MonthlyExpenseLimitPolicy(Money.cny("10000.00")),
+                                BUSINESS_ZONE)));
     }
 
     @Test
@@ -98,7 +106,7 @@ class FinalApprovalCoordinatorTest {
                 .thenReturn(Money.cny("7000.00"));
 
         coordinator.approveByManager(
-                new ApproveExpenseClaimByManagerCommand(MANAGER, claim.id()));
+                new ApproveExpenseClaimByManagerCommand(MANAGER, ClaimId.of(claim.id().value())));
 
         assertThat(claim.state()).isEqualTo(ClaimState.APPROVED);
         assertThat(boundaries).containsExactly(
@@ -114,14 +122,14 @@ class FinalApprovalCoordinatorTest {
     @Test
     void limitFailureLeavesClaimPendingAndWritesNothing() {
         ExpenseClaim claim = submittedClaim("claim-over-limit", "2000.01");
-        claim.approveByManager(MANAGER.userId(), NOW.minusSeconds(1));
-        ApprovalActor finance = new ApprovalActor(UserId.of("finance-1"), ApprovalRole.FINANCE);
+        claim.approveByManager(UserId.of(MANAGER.userId()), NOW.minusSeconds(1));
+        ApprovalActor finance = new ApprovalActor("finance-1", ApprovalRole.FINANCE);
         when(repository.findById(claim.id())).thenReturn(claim);
         when(approvedExpenseAmountPort.totalApproved(any(), any(), any()))
                 .thenReturn(Money.cny("8000.00"));
 
         assertThatThrownBy(() -> coordinator.approveByFinance(
-                new ApproveExpenseClaimByFinanceCommand(finance, claim.id())))
+                new ApproveExpenseClaimByFinanceCommand(finance, ClaimId.of(claim.id().value()))))
                 .isInstanceOf(MonthlyExpenseLimitExceeded.class);
 
         assertThat(claim.state()).isEqualTo(ClaimState.PENDING_FINANCE);
@@ -134,7 +142,7 @@ class FinalApprovalCoordinatorTest {
         when(repository.findById(claim.id())).thenReturn(claim);
 
         coordinator.approveByManager(
-                new ApproveExpenseClaimByManagerCommand(MANAGER, claim.id()));
+                new ApproveExpenseClaimByManagerCommand(MANAGER, ClaimId.of(claim.id().value())));
 
         assertThat(claim.state()).isEqualTo(ClaimState.PENDING_FINANCE);
         assertThat(boundaries).containsExactly("transaction", "transaction");

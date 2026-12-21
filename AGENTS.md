@@ -52,6 +52,10 @@ branch and push with a fast-forward. These demos use no pull requests and no mer
 - Role rules run over the whole scope, and the unit boundary rule runs with the composition root
   excluded (`JFoundryRules.hexagonal(options)`): outside code may name the unit's primary ports
   only.
+- The structure of the unit (`JFoundryRules.hexagonalUnitStructure`): driving adapters depend on the
+  unit through its inbound contract only, the inbound contract depends on no application-core
+  package, every application-core package declares `@Application`, application services take at most
+  seven constructor parameters, and nothing in the unit depends on `boot`.
 - Project rules: the application core stays runtime neutral (no Spring, Jakarta, MyBatis-Plus,
   Quarkus or Helidon type in `application` and `domain`), the unit never depends on `boot`, and each
   adapter sits in its `adapter.in` or `adapter.out` package.
@@ -65,11 +69,19 @@ branch and push with a fast-forward. These demos use no pull requests and no mer
 
 When adding code:
 
-- A new use case is a primary port (`@PrimaryPort`, an interface in `port.in`) with its handler in
-  the capability package. Wire the handler as a `@Bean` in `ApplicationConfiguration`; the
-  application core carries no Spring annotation.
+- A new use case is a primary port (`@PrimaryPort`, an interface in `port.in`) with its command
+  record in the same package and its handler in the capability package. Wire the handler as a
+  `@Bean` in `ApplicationConfiguration`; the application core carries no Spring annotation.
+- A driving adapter names the inbound contract only: the ports, their commands, `ClaimId`, `ItemId`,
+  `ExpenseCategory`, `ApprovalActor`, the read models and the failure types. When an adapter needs a
+  new concept, add it to the contract and translate it into the domain type in the handler. Never
+  pass a domain type through a port.
+- Every package that holds application-core code needs a `package-info.java` with `@Application`.
+  Keep application services at seven constructor parameters or fewer, and split them by
+  responsibility rather than with a parameter object.
 - A new outbound need is a secondary port (`@SecondaryPort`) in `port.out`, with its adapter in the
-  matching `adapter.out` package.
+  matching `adapter.out` package. A model that an inbound and an outbound port share lives in the
+  capability's `view` package.
 - Runtime types (Spring, Jakarta, JPA, Kafka, Redisson, the workflow engine) belong in adapters or
   in `boot`. jFoundry contracts such as `TransactionRunner`, `LockExecutor` and `InboxTemplate` are
   runtime neutral.
@@ -113,6 +125,7 @@ port collision with a local IDE, not a regression; rerun.
 `domain-architecture` plugin:
 
 - `handoff.json` is the canonical handoff; `handoff.md` is rendered from it, never edited by hand.
+  `revisions/` holds the handoffs that a later revision replaced.
 - `01-domain-modeling.md` holds the business meaning, `03-architecture-guidance.md` the architecture
   rules with their counterexamples, and `04-jfoundry-implementation-guidance.md` the jFoundry
   landing.

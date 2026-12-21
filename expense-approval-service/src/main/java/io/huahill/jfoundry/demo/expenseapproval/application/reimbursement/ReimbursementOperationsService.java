@@ -5,7 +5,9 @@ import java.util.Optional;
 
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.in.ReimbursementOperations;
 import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.port.out.ReimbursementProcessPort;
+import io.huahill.jfoundry.demo.expenseapproval.application.reimbursement.view.ReimbursementRecord;
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.ExpenseClaimId;
+import io.huahill.jfoundry.demo.expenseapproval.application.claim.port.in.ClaimId;
 import io.huahill.jfoundry.application.ApplicationService;
 
 /// Operator access to the reimbursement process. Unlike the task service, it may depend on the
@@ -20,12 +22,12 @@ public class ReimbursementOperationsService implements ReimbursementOperations {
     }
 
     @Override
-    public void restartPaymentWait(ExpenseClaimId claimId) {
-        processPort.restartPaymentWait(claimId);
+    public void restartPaymentWait(ClaimId claimId) {
+        processPort.restartPaymentWait(ExpenseClaimId.of(claimId.value()));
     }
 
     @Override
-    public Optional<ReimbursementRecord> find(ExpenseClaimId claimId) {
-        return processPort.find(claimId);
+    public Optional<ReimbursementRecord> find(ClaimId claimId) {
+        return processPort.find(ExpenseClaimId.of(claimId.value()));
     }
 }
