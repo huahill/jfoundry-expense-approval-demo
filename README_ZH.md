@@ -230,7 +230,6 @@ Hexagonal 规则组合起来，为 Port-only 的入站访问策略启用 jfoundr
 普通模块测试：
 
 ```bash
-cd /Users/huangxiao/Workspace/mine/jfoundry-expense-approval-demo
 mvn test
 ```
 
