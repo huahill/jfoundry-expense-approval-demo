@@ -216,7 +216,6 @@ Onion Simple 规则组合起来，并加入两条各带 `…Fixture` 反例的�
 普通模块测试：
 
 ```bash
-cd /Users/huangxiao/Workspace/mine/jfoundry-expense-approval-demo
 mvn test
 ```
 

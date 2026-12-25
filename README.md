@@ -243,7 +243,6 @@ composition root. `AGENTS.md` and `docs/domain-architecture/` record these decis
 Run the regular module tests:
 
 ```bash
-cd /Users/huangxiao/Workspace/mine/jfoundry-expense-approval-demo
 mvn test
 ```
 
