@@ -49,7 +49,7 @@ unconditionally start the complete container topology.
 
 ## Architecture and Technology (`hexagonal/jpa`: Hexagonal)
 
-- Java 25, Maven, Spring Boot 4.1.2, jfoundry 2.0.0-SNAPSHOT
+- Java 25, Maven, Spring Boot and JFoundry (see `pom.xml` for dependency versions)
 - Expense approval service: Jakarta Persistence, PostgreSQL 17, Flyway
 - Payment processor simulator: MyBatis-Plus, PostgreSQL 17, Flyway
 - Kafka, Redis/Redisson, Testcontainers
@@ -238,8 +238,8 @@ dispatcher. The five engine tables come from the jfoundry PostgreSQL template an
 - Maven 3.9+; Maven 4.0.0-rc-7 is verified
 - Docker; container tests start two PostgreSQL instances, Kafka, and Redis
 
-The demo targets `io.github.huahill:jfoundry-*` at `2.0.0-SNAPSHOT`. This migration uses a local
-jfoundry checkout for verification; it is not release-candidate acceptance or a stable-release claim.
+Maven resolves `io.github.huahill:jfoundry-*` from Maven Central using `jfoundry.version` in the root POM.
+
 Architecture annotations use native `org.jmolecules.architecture.*` packages, with the matching
 jMolecules artifacts managed by the jfoundry BOM chain; the architecture rules come from
 `jfoundry-test-support`.
@@ -254,21 +254,6 @@ and the inbound contract uses only contract packages within the unit. Every appl
 package declares `@Application`, and application services
 take at most seven constructor parameters. `AGENTS.md` and `docs/domain-architecture/` record these
 decisions.
-
-The port counterexample requires the inbound contract check from
-[jFoundry #379](https://github.com/huahill/jfoundry/pull/379). Use a checkout that includes
-that change. An older snapshot can accept a port returning a domain identifier and fail the
-counterexample test.
-
-Install the local jfoundry checkout before building the demo.
-
-```bash
-cd /Users/huangxiao/Workspace/mine/jfoundry
-./mvnw clean install -DskipTests
-```
-
-For repeatable local-checkout verification after other dependencies are cached, use Maven's `-o`
-flag so a remote snapshot cannot replace the local installation.
 
 ## Tests and Acceptance
 
@@ -330,8 +315,6 @@ scripts/native-acceptance.sh --test-only -o
 The native build enables HTTPS URL support required by Flyway during startup.
 
 Preserve build outputs between compilation and verification: `clean` removes the native executables.
-Native verification against a local snapshot remains separate from acceptance of a published,
-immutable release candidate.
 
 ## Local Run
 
