@@ -48,7 +48,7 @@ unconditionally start the complete container topology.
 
 ## Architecture and Technology (`onion-architecture`: Onion Simple)
 
-- Java 25, Maven, Spring Boot 4.1.2, jfoundry 2.0.0-SNAPSHOT
+- Java 25, Maven, Spring Boot and JFoundry (see `pom.xml` for dependency versions)
 - MyBatis-Plus, PostgreSQL 17, Flyway
 - Kafka, Redis/Redisson, Testcontainers
 - JUnit 5, ArchUnit, Awaitility
@@ -224,8 +224,8 @@ dispatcher. The five engine tables come from the jfoundry PostgreSQL template an
 - Maven 3.9+; Maven 4.0.0-rc-7 is verified
 - Docker; container tests start two PostgreSQL instances, Kafka, and Redis
 
-The demo targets `io.github.huahill:jfoundry-*` at `2.0.0-SNAPSHOT`. This migration uses a local
-jfoundry checkout for verification; it is not release-candidate acceptance or a stable-release claim.
+Maven resolves `io.github.huahill:jfoundry-*` from Maven Central using `jfoundry.version` in the root POM.
+
 Architecture annotations use native `org.jmolecules.architecture.*` packages, with the matching
 jMolecules artifacts managed by the jfoundry BOM chain; the architecture rules come from
 `jfoundry-test-support`. The claim query pages through `PaginationInnerInterceptor`, so
@@ -237,16 +237,6 @@ the unit-aware Onion Simple rules and adds two project rules, each with a `…Fi
 counterexample: the application core stays runtime neutral (no Spring, Jakarta, MyBatis-Plus,
 Quarkus, or Helidon type in `application` or `domain`), and the unit does not depend on the
 composition root. `AGENTS.md` and `docs/domain-architecture/` record these decisions.
-
-Install the local jfoundry checkout before building the demo:
-
-```bash
-cd /Users/huangxiao/Workspace/mine/jfoundry
-./mvnw clean install -DskipTests
-```
-
-For repeatable local-checkout verification after other dependencies are cached, use Maven's `-o`
-flag so a remote snapshot cannot replace the local installation.
 
 ## Tests and Acceptance
 
@@ -308,8 +298,6 @@ scripts/native-acceptance.sh --test-only -o
 The native build enables HTTPS URL support required by Flyway during startup.
 
 Preserve build outputs between compilation and verification: `clean` removes the native executables.
-Native verification against a local snapshot remains separate from acceptance of a published,
-immutable release candidate.
 
 ## Local Run
 

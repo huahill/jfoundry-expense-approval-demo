@@ -86,8 +86,8 @@ mvn clean verify -Pe2e                      # the complete JVM path, including t
 scripts/native-acceptance.sh -o             # Native Image build and native end-to-end acceptance
 ```
 
-`mvn test` without `-pl` runs every module except `end-to-end-tests`. Install the jFoundry checkout
-into the local repository first; see "Prerequisites" in `README.md`.
+`mvn test` without `-pl` runs every module except `end-to-end-tests`. Maven resolves the
+framework version declared in the root POM from Maven Central.
 
 The native build leaves AOT output in `target/classes`: class files named `*$$SpringCGLIB$$*`,
 `*__Bean*` and `*__ApplicationContextInitializer*`. The architecture test ignores them, but run
