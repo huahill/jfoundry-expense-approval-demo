@@ -43,7 +43,7 @@ jfoundry-expense-approval-demo/
 
 ## 架构与技术（`main`：Hexagonal）
 
-- Java 25、Maven、Spring Boot 4.1.2、jfoundry 2.0.0-SNAPSHOT
+- Java 25、Maven、Spring Boot 和 JFoundry（依赖版本见 `pom.xml`）
 - MyBatis-Plus、PostgreSQL 17、Flyway
 - Kafka、Redis/Redisson、Testcontainers
 - JUnit 5、ArchUnit、Awaitility
@@ -208,8 +208,9 @@ PostgreSQL 模板，由 `V3__workflow_and_reimbursement.sql` 安装。
 - Maven 3.9+；已用 Maven 4.0.0-rc-7 验证
 - Docker 可用；容器测试会启动两个 PostgreSQL、Kafka 和 Redis
 
-示例以 `io.github.huahill:jfoundry-*` 的 `2.0.0-SNAPSHOT` 为目标，本次迁移使用本地 jfoundry
-检出验证，不代表候选版本验收或正式版发布。架构注解统一使用 `org.jmolecules.architecture.*`
+Maven 按根 POM 中的 `jfoundry.version` 从 Maven Central 获取 `io.github.huahill:jfoundry-*`。
+
+架构注解统一使用 `org.jmolecules.architecture.*`
 原生包，对应 jMolecules 制品的版本由 jfoundry 的 BOM 依赖链管理；架构规则来自
 `jfoundry-test-support`。报销单查询使用 `PaginationInnerInterceptor` 分页，因此
 `expense-approval-service` 显式声明 `mybatis-plus-jsqlparser`：jfoundry 的 Outbox 与 Inbox
@@ -223,18 +224,6 @@ Hexagonal 规则组合起来，为 Port-only 的入站访问策略启用 jfoundr
 共享视图独立于两个方向的端口。每个应用核心包都声明
 `@Application`，应用服务的构造参数不超过七个。这些决策记录在 `AGENTS.md` 与
 `docs/domain-architecture/` 中。
-
-端口反例测试依赖 [jFoundry #379](https://github.com/huahill/jfoundry/pull/379) 中的入站契约检查。
-请使用包含这项改动的源码。较早的快照可能允许端口返回领域标识符，导致反例测试失败。
-
-构建示例前，先安装本地 jfoundry 源码。
-
-```bash
-cd /Users/huangxiao/Workspace/mine/jfoundry
-./mvnw clean install -DskipTests
-```
-
-其他依赖已缓存后，本地检出的重复验证应加 Maven 的 `-o` 参数，避免远端快照替换本地安装。
 
 ## 测试与验收
 
@@ -289,8 +278,7 @@ scripts/native-acceptance.sh --test-only -o
 
 原生构建启用了 Flyway 启动所需的 HTTPS URL 协议支持。
 
-编译和验证之间应保留构建产物，`clean` 会删除原生可执行文件。本地快照的原生验证仍与已发布、
-不可变候选版本的正式验收分开。
+编译和验证之间应保留构建产物，`clean` 会删除原生可执行文件。
 
 ## 本地运行
 
