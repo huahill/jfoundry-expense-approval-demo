@@ -4,7 +4,7 @@ English | [中文](README_ZH.md)
 
 > **Current branch:** this README and the checked-out `hexagonal/jpa` branch describe the Hexagonal
 > Architecture implementation. The Onion Simple implementation is maintained separately on
-> [`onion-architecture`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/onion-architecture).
+> [`onion/mybatis-plus`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/onion/mybatis-plus).
 
 This is a business-light demo with a complete architecture path. It validates whether an AI agent
 can use the [domain-architecture-skills](https://github.com/huahill/domain-architecture-skills) plugin and optional [jfoundry](https://github.com/huahill/jfoundry) support to move from complete
@@ -25,8 +25,9 @@ independently.
 
 | Branch | Architecture style | Status in this README |
 |--------|--------------------|-----------------------|
-| `hexagonal/jpa` | Hexagonal Architecture | Current implementation on the repository's default branch; package structure and runtime descriptions below refer to this branch. |
-| [`onion-architecture`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/onion-architecture) | Onion Simple Architecture | Separately maintained validation variant with its own README and architecture vocabulary. |
+| [`hexagonal/mybatis-plus`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/hexagonal/mybatis-plus) | Hexagonal Architecture | Repository's default branch; the same structure with MyBatis-Plus persistence. |
+| `hexagonal/jpa` | Hexagonal Architecture | Current implementation; package structure and runtime descriptions below refer to this branch. |
+| [`onion/mybatis-plus`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/onion/mybatis-plus) | Onion Simple Architecture | Separately maintained validation variant with its own README and architecture vocabulary. |
 
 Unless a section explicitly says "cross-variant" or names the Onion branch, `application`, Port,
 Adapter, package, and dependency descriptions in this README refer to the current Hexagonal
@@ -429,10 +430,11 @@ idempotency, Outbox, Inbox, distributed locking, persistence, and end-to-end acc
 
 ### Cross-Variant Validation
 
-The separately maintained `onion-architecture` branch applies Onion Simple Architecture to the same
+The separately maintained `onion/mybatis-plus` branch applies Onion Simple Architecture to the same
 application without changing its business rules, database model, integration contracts, or
-acceptance scenarios. Together, the two branches validate two alternative architecture decisions;
-they are not two architecture styles active in the current `hexagonal/jpa` codebase.
+acceptance scenarios, and the default `hexagonal/mybatis-plus` branch keeps this structure with
+MyBatis-Plus instead of JPA. Together, the three branches validate two alternative architecture
+decisions and two persistence technologies; no branch mixes the two styles.
 
 This conclusion does not come from the scaffold structure. It comes from a real business path: HTTP
 commands enter an aggregate; a repeated create request is answered with its first claim; business
@@ -445,7 +447,7 @@ plus a database transaction protects the cross-aggregate monthly limit.
 - jfoundry uses Java 25 as its release baseline and passed its Java 25 CI test matrix.
 - Every plugin skill, the Codex plugin manifest, and the Claude marketplace metadata passed
   validation.
-- Both architecture variants passed the same complete automated suite, including all six
+- All three branches passed their complete automated suites, and each runs all six
   container-based end-to-end scenarios.
 - Onion validation covers explicit Domain, Application, and Infrastructure rings, inward dependency
   rules, DDD repository conventions, and the existing targeted CQRS structure.
