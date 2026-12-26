@@ -23,6 +23,7 @@
 |------|----------|--------------------|
 | `onion/mybatis-plus` | Onion Simple Architecture | 当前实现；下文 Ring、包结构和依赖说明均以此分支为准。 |
 | [`hexagonal/mybatis-plus`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/hexagonal/mybatis-plus) | Hexagonal Architecture | 单独维护的默认分支变体，拥有自己的 README 和架构语义。 |
+| [`hexagonal/jpa`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/hexagonal/jpa) | Hexagonal Architecture | 持久化使用 JPA 的 Hexagonal 变体，拥有自己的 README。 |
 
 除非某一节明确写明“跨变体”或直接点名 `hexagonal/mybatis-plus`，本 README 中关于 Ring、包结构、命名和依赖方向的
 说明都指当前 Onion Simple 分支。
@@ -366,9 +367,9 @@ curl --fail-with-body -i -X POST http://localhost:8080/api/claims \
 
 ### 跨变体验证
 
-单独维护的 `hexagonal/mybatis-plus` 分支把同一个应用实现为 Hexagonal Architecture，没有改变业务规则、数据库模型、
-集成契约或验收场景。两个分支共同验证两种可选的架构决策；它们不是同时存在于当前
-`onion/mybatis-plus` 代码中的两套架构风格。
+单独维护的 `hexagonal/mybatis-plus` 分支把同一个应用实现为 Hexagonal Architecture，没有改变业务
+规则、数据库模型、集成契约或验收场景；`hexagonal/jpa` 是这一 Hexagonal 结构的 JPA 变体。三个分支
+共同验证两种可选的架构决策和两种持久化技术；没有一个分支混用两种风格。
 
 这个结论不是由脚手架结构得出的，而是来自真实业务链路：HTTP 命令进入聚合，重复的创建请求得到第一张
 报销单，业务数据与 Outbox 在同一事务提交，Kafka 跨进程投递，两个消费者通过 Inbox 保证幂等，支付结果最终进入查询投影；
@@ -378,7 +379,7 @@ curl --fail-with-body -i -X POST http://localhost:8080/api/claims \
 
 - jfoundry 以 Java 25 作为发布基线，并已通过 Java 25 CI 测试矩阵。
 - `domain-architecture` 插件的全部 skill、Codex plugin manifest 和 Claude marketplace 通过校验。
-- 两个架构变体均通过同一套完整自动化测试，其中完整容器 E2E 为 `6/6`。
+- 三个分支均通过各自的完整自动化测试，每个分支都运行全部 6 个容器 E2E 场景。
 - Onion 验证覆盖显式 Domain、Application、Infrastructure Ring、向内依赖规则、DDD Repository
   约定和已有 CQRS 结构。
 - E2E 覆盖支付成功、支付失败、重复投递、并发月度额度、超额回滚且不写 Outbox，以及幂等地创建报销单。
@@ -409,7 +410,7 @@ auto-proxy creator 并延迟解析 advisor interceptor。后续验证应优先�
 支撑 AI Agent 开发一个基于 DDD、经过分别验证的 Hexagonal 或 Onion Simple 架构风格，以及可靠
 消息的完整业务项目。这不代表两种架构可以混用，也不代表可以跳过前序架构决策直接选择其中之一。
 
-当前分支仍是 Onion Simple；Hexagonal 结论来自单独维护的 `hexagonal/mybatis-plus` 分支。
+当前分支仍是 Onion Simple；Hexagonal 结论来自单独维护的 `hexagonal/mybatis-plus` 和 `hexagonal/jpa` 分支。
 
 本次 Onion 验证是在一个 Maven 应用模块内通过包级 Ring 完成的，因此验证了 ArchUnit 依赖规则，
 但尚未验证 Ring 拆分为独立 Maven 模块后的编译期隔离。结论也不能直接外推到非 Spring Runtime、
