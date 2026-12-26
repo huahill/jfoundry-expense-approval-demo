@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
 
@@ -148,7 +149,8 @@ class ReimbursementWorkflowIntegrationTest extends PostgreSqlIntegrationTest {
 
     private ExpenseClaimId approveClaim(String claimant, String amount) {
         ApprovalActor employee = new ApprovalActor(UserId.of(claimant), ApprovalRole.EMPLOYEE);
-        ExpenseClaimId claimId = createClaim.create(new CreateExpenseClaimCommand(employee, "Team dinner"));
+        ExpenseClaimId claimId = createClaim.create(
+                new CreateExpenseClaimCommand(employee, "Team dinner", UUID.randomUUID().toString()));
         addItem.addItem(new AddExpenseItemCommand(
                 employee, claimId, LocalDate.of(2026, 7, 10), ExpenseCategory.TRAVEL,
                 new BigDecimal(amount), "Taxi", "receipt-1"));

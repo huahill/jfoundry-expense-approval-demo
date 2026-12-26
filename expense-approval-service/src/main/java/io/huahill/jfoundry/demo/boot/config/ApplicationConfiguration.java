@@ -30,6 +30,7 @@ import io.huahill.jfoundry.demo.expenseapproval.application.claim.query.ExpenseC
 import io.huahill.jfoundry.demo.expenseapproval.domain.model.Money;
 import io.huahill.jfoundry.demo.expenseapproval.domain.repository.ExpenseClaimRepository;
 import io.huahill.jfoundry.application.lock.LockExecutor;
+import io.huahill.jfoundry.application.idempotency.IdempotencyExecutor;
 import io.huahill.jfoundry.application.inbox.InboxTemplate;
 import io.huahill.jfoundry.application.transaction.TransactionRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -53,8 +54,8 @@ public class ApplicationConfiguration {
 
     @Bean
     CreateExpenseClaimCommandHandler createExpenseClaimCommandHandler(
-            ExpenseClaimRepository repository, Clock applicationClock, TransactionRunner transactionRunner) {
-        return new CreateExpenseClaimCommandHandler(repository, applicationClock, transactionRunner);
+            ExpenseClaimRepository repository, Clock applicationClock, IdempotencyExecutor idempotencyExecutor) {
+        return new CreateExpenseClaimCommandHandler(repository, applicationClock, idempotencyExecutor);
     }
 
     @Bean

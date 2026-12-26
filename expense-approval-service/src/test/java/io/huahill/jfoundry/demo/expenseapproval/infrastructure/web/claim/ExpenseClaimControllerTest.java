@@ -20,6 +20,7 @@ import io.huahill.jfoundry.application.exception.NotFoundException;
 import io.huahill.jfoundry.domain.exception.DomainRuleViolationException;
 import io.huahill.jfoundry.domain.exception.DomainStateException;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -27,6 +28,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -55,18 +57,43 @@ class ExpenseClaimControllerTest extends PostgreSqlIntegrationTest {
         mockMvc.perform(post("/api/claims")
                         .header("X-User-Id", "employee-1")
                         .header("X-User-Role", "EMPLOYEE")
+                        .header("Idempotency-Key", "key-1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Customer visit\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/claims/claim-1"));
 
-        verify(createExpenseClaimHandler).create(any(CreateExpenseClaimCommand.class));
+        ArgumentCaptor<CreateExpenseClaimCommand> command =
+                ArgumentCaptor.forClass(CreateExpenseClaimCommand.class);
+        verify(createExpenseClaimHandler).create(command.capture());
+        assertThat(command.getValue().idempotencyKey()).isEqualTo("key-1");
+    }
+
+    @Test
+    void missingOrBlankIdempotencyKeyReturnsProblemDetail400() throws Exception {
+        mockMvc.perform(post("/api/claims")
+                        .header("X-User-Id", "employee-1")
+                        .header("X-User-Role", "EMPLOYEE")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Customer visit\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        mockMvc.perform(post("/api/claims")
+                        .header("X-User-Id", "employee-1")
+                        .header("X-User-Role", "EMPLOYEE")
+                        .header("Idempotency-Key", " ")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Customer visit\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
     }
 
     @Test
     void missingIdentityHeaderReturnsProblemDetail400() throws Exception {
         mockMvc.perform(post("/api/claims")
                         .header("X-User-Role", "EMPLOYEE")
+                        .header("Idempotency-Key", "key-1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Customer visit\"}"))
                 .andExpect(status().isBadRequest())

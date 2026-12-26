@@ -25,11 +25,13 @@ expect_status() {
 }
 
 create_claim() {
-  local user="$1" title="$2"
+  local user="$1" title="$2" key
   local status
+  # Each run is a new creation intent, so it brings its own idempotency key.
+  key="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
   status="$(curl -sS -D "$TMP_DIR/headers" -o "$TMP_DIR/body" -w '%{http_code}' \
     -X POST "$BASE_URL/api/claims" \
-    -H "X-User-Id: $user" -H 'X-User-Role: EMPLOYEE' \
+    -H "X-User-Id: $user" -H 'X-User-Role: EMPLOYEE' -H "Idempotency-Key: $key" \
     -H 'Content-Type: application/json' \
     -d "{\"title\":\"$title\"}")"
   expect_status 201 "$status" "create claim"

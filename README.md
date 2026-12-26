@@ -11,8 +11,8 @@ can use the `domain-architecture` plugin and optional jfoundry support to move f
 requirements through domain modeling, architecture decisions, implementation, and automated
 acceptance. The project deliberately avoids expanding organization structures, approval matrices,
 and other complex business concerns. On the current `onion/mybatis-plus` branch, its focus is to
-verify that DDD, Onion Simple Architecture, CQRS, Outbox, Inbox, Kafka, distributed locking, and
-persistence can be combined correctly. The separate `hexagonal/mybatis-plus` branch reuses the same business and
+verify that DDD, Onion Simple Architecture, CQRS, command idempotency, Outbox, Inbox, Kafka,
+distributed locking, and persistence can be combined correctly. The separate `hexagonal/mybatis-plus` branch reuses the same business and
 acceptance baseline to validate Hexagonal Architecture without changing this branch's architecture.
 
 This project explicitly uses jfoundry to validate the plugin's `using-jfoundry`
@@ -101,6 +101,8 @@ Each mechanism has a distinct responsibility:
   applies the target state the table returns.
 - MyBatis-Plus optimistic locking protects concurrent modification of one aggregate.
 - A Redis lock serializes the cross-aggregate monthly limit check by employee and month.
+- Creating a claim is idempotent. The request carries an `Idempotency-Key`, and jFoundry's
+  `IdempotencyExecutor` answers a repeated key with the first claim instead of creating another.
 - Transactional Outbox commits business changes and pending messages in the same database
   transaction.
 - Inbox handles Kafka's at-least-once duplicate delivery by `eventId + consumerName`.
@@ -216,7 +218,8 @@ outcome without evidence, so an operator first confirms with the payment process
 
 The workflow worker runs inside the expense service and is off by default, like the Outbox
 dispatcher. The five engine tables come from the jfoundry PostgreSQL template and are installed by
-`V3__workflow_and_reimbursement.sql`.
+`V3__workflow_and_reimbursement.sql`. The command idempotency record comes from the jfoundry
+PostgreSQL template as well and is installed by `V4__idempotency.sql`.
 
 ## Prerequisites
 
@@ -256,7 +259,7 @@ mvn clean verify -Pe2e
 ```
 
 The `e2e` profile uses Testcontainers to start two independent PostgreSQL instances, Kafka, Redis,
-and two Spring Boot application contexts. It verifies five real scenarios:
+and two Spring Boot application contexts. It verifies six real scenarios:
 
 1. Final approval results in successful payment, a `PAID` projection, and a settled reimbursement
    workflow.
@@ -267,12 +270,17 @@ and two Spring Boot application contexts. It verifies five real scenarios:
    one receives final approval.
 5. Exceeding the monthly limit rolls back the aggregate state and does not write an approval Outbox
    record.
+6. Creating a claim twice with the same `Idempotency-Key` returns the first claim, and reusing the
+   key with a different title is rejected with `409`.
 
-The module tests cover the two jfoundry capabilities separately from the messaging path.
+The module tests cover jfoundry's state machine, workflow engine and command idempotency separately
+from the messaging path.
 `ClaimTransitionsTest` and `ExpenseClaimTest` exercise the transition table through the aggregate.
 `ReimbursementWorkflowIntegrationTest` runs the workflow against the engine with its worker off, so
 that each case decides when a step runs: the normal wait and signal, a result that arrives before the
 wait is armed, a failed payment, and a timeout that fails the workflow until an operator restarts it.
+`ExpenseApprovalAcceptanceTest` adds the other side of command idempotency: when the creation is
+rejected, its idempotency record rolls back with it, so the same key can be used again.
 
 The demo does not repeat jfoundry's dispatcher retry, recovery, cleanup, and concurrent-claim tests.
 It verifies that those framework capabilities compose correctly at real business boundaries.
@@ -368,6 +376,11 @@ final approval to a low-value claim; a high-value claim continues to finance app
 approval checks the monthly limit and starts payment asynchronously. Nobody can approve their own
 claim.
 
+`POST /api/claims` requires an `Idempotency-Key` header of at most 128 characters. The client
+generates one key per creation intent and reuses it when it retries that request. The same key
+with the same title answers `201` with the first claim's `Location`; the same key with a
+different title answers `409` with the problem code `idempotency.key-conflict`.
+
 Example request to create an expense claim:
 
 ```bash
@@ -375,6 +388,7 @@ curl --fail-with-body -i -X POST http://localhost:8080/api/claims \
   -H 'Content-Type: application/json' \
   -H 'X-User-Id: employee-1' \
   -H 'X-User-Role: EMPLOYEE' \
+  -H "Idempotency-Key: $(uuidgen)" \
   -d '{"title":"Customer visit"}'
 ```
 
@@ -392,7 +406,7 @@ currently uses Onion Simple Architecture on `onion-architecture`. This branch pr
 `domain-architecture` plugin and optional jfoundry support can guide an AI agent from business
 requirements and domain modeling through an Onion architecture decision, domain implementation, a
 state machine for the claim lifecycle, a workflow engine for the reimbursement after approval, CQRS,
-Outbox, Inbox, distributed locking, persistence, and end-to-end acceptance.
+command idempotency, Outbox, Inbox, distributed locking, persistence, and end-to-end acceptance.
 
 ### Cross-Variant Validation
 
@@ -402,22 +416,23 @@ scenarios. Together, the two branches validate two alternative architecture deci
 not two architecture styles active in the current `onion-architecture` codebase.
 
 This conclusion does not come from the scaffold structure. It comes from a real business path: HTTP
-commands enter an aggregate; business data and Outbox records commit in one transaction; Kafka
-delivers across processes; both consumers use Inbox for idempotency; payment results reach a query
-projection; and Redis locking plus a database transaction protects the cross-aggregate monthly
-limit.
+commands enter an aggregate; a repeated create request is answered with its first claim; business
+data and Outbox records commit in one transaction; Kafka delivers across processes; both
+consumers use Inbox for idempotency; payment results reach a query projection; and Redis locking
+plus a database transaction protects the cross-aggregate monthly limit.
 
 ### Cross-Variant Validation Evidence
 
 - jfoundry uses Java 25 as its release baseline and passed its Java 25 CI test matrix.
 - Every plugin skill, the Codex plugin manifest, and the Claude marketplace metadata passed
   validation.
-- Both architecture variants passed the same complete automated suite, including all five
+- Both architecture variants passed the same complete automated suite, including all six
   container-based end-to-end scenarios.
 - Onion validation covers explicit Domain, Application, and Infrastructure rings, inward dependency
   rules, DDD repository conventions, and the existing CQRS structure.
 - End-to-end coverage includes payment success, payment failure, duplicate delivery, concurrent
-  monthly-limit enforcement, and over-limit rollback without an Outbox record.
+  monthly-limit enforcement, over-limit rollback without an Outbox record, and the idempotent
+  creation of a claim.
 - A separately started local environment also completed the entire path from HTTP approval to a
   `PAID` payment projection through real middleware.
 

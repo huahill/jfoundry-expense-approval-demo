@@ -67,14 +67,19 @@ When adding code:
 - A new use case is an application service with its command and handler in the capability package.
   Wire the handler as a `@Bean` in `ApplicationConfiguration`; the application core carries no
   Spring annotation.
+- A command that creates something takes an idempotency key. The caller supplies it (the web adapter
+  reads the `Idempotency-Key` header), and the handler runs the creation through
+  `IdempotencyExecutor.executeLocal`: a retry answers with the first result, and the idempotency
+  record commits or rolls back with the business write.
 - A new outbound need is an interface in `application` next to the capability that needs it, with
   its implementation in the matching `infrastructure` package. Do not introduce `port.in`,
   `port.out` or `@PrimaryPort`: rules reject them on this branch.
 - Runtime types (Spring, Jakarta, MyBatis-Plus, Kafka, Redisson, the workflow engine) belong in
-  adapters or in `boot`. jFoundry contracts such as `TransactionRunner`, `LockExecutor` and
-  `InboxTemplate` are runtime neutral.
+  adapters or in `boot`. jFoundry contracts such as `TransactionRunner`, `LockExecutor`,
+  `IdempotencyExecutor` and `InboxTemplate` are runtime neutral.
 - SQL is a Flyway migration in `expense-approval-service/src/main/resources/db/migration`. The
-  Outbox, Inbox and workflow tables are copied from jFoundry's templates, as `V2` and `V3` do.
+  Outbox, Inbox, workflow and idempotency tables are copied from jFoundry's templates, as `V2`, `V3`
+  and `V4` do.
 - A new Spring bean needs its native image hints; `NativeBindingHintsTest` and the native acceptance
   cover them.
 
