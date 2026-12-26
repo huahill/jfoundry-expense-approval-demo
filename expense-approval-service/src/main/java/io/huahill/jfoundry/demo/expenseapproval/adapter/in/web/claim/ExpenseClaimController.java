@@ -36,6 +36,8 @@ import io.huahill.jfoundry.demo.expenseapproval.adapter.in.web.claim.response.Cl
 import io.huahill.jfoundry.demo.expenseapproval.adapter.in.web.claim.response.ClaimResponses.PageResponse;
 import io.huahill.jfoundry.demo.expenseapproval.adapter.in.web.claim.response.ClaimResponses.SummaryResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -98,9 +100,10 @@ public class ExpenseClaimController {
     public ResponseEntity<Void> create(
             @RequestHeader("X-User-Id") String userId,
             @RequestHeader("X-User-Role") String role,
+            @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 128) String idempotencyKey,
             @Valid @RequestBody CreateClaimRequest request) {
         ClaimId id = createExpenseClaim.create(
-                new CreateExpenseClaimCommand(actor(userId, role), request.title()));
+                new CreateExpenseClaimCommand(actor(userId, role), request.title(), idempotencyKey));
         return ResponseEntity.created(URI.create("/api/claims/" + id.value())).build();
     }
 
