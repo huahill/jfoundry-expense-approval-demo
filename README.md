@@ -2,7 +2,7 @@
 
 English | [中文](README_ZH.md)
 
-> **Current branch:** this README and the checked-out `main` branch describe the Hexagonal
+> **Current branch:** this README and the checked-out `hexagonal/mybatis-plus` branch describe the Hexagonal
 > Architecture implementation. The Onion Simple implementation is maintained separately on
 > [`onion/mybatis-plus`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/onion/mybatis-plus).
 
@@ -10,10 +10,10 @@ This is a business-light demo with a complete architecture path. It validates wh
 can use the [domain-architecture-skills](https://github.com/huahill/domain-architecture-skills) plugin and optional [jfoundry](https://github.com/huahill/jfoundry) support to move from complete
 requirements through domain modeling, architecture decisions, implementation, and automated
 acceptance. The project deliberately avoids expanding organization structures, approval matrices,
-and other complex business concerns. On the current `main` branch, its focus is to verify that DDD,
+and other complex business concerns. On the current `hexagonal/mybatis-plus` branch, its focus is to verify that DDD,
 Hexagonal Architecture, CQRS, command idempotency, Outbox, Inbox, Kafka, distributed locking, and
 persistence can be combined correctly. The separate Onion branch reuses the same business and acceptance baseline to
-validate Onion Simple without changing the architecture of `main`.
+validate Onion Simple without changing the architecture of `hexagonal/mybatis-plus`.
 
 This project explicitly uses jfoundry to validate the plugin's `using-jfoundry` landing phase.
 **jfoundry is not required by the `domain-architecture` plugin.** Projects that do not use
@@ -24,11 +24,12 @@ jfoundry can still use the domain modeling and architecture guidance capabilitie
 | Branch | Architecture style | Status in this README |
 |--------|--------------------|-----------------------|
 | `hexagonal/mybatis-plus` | Hexagonal Architecture | Current implementation on the repository's default branch; package structure and runtime descriptions below refer to this branch. |
+| [`hexagonal/jpa`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/hexagonal/jpa) | Hexagonal Architecture | The same structure with JPA instead of MyBatis-Plus, with its own README. |
 | [`onion/mybatis-plus`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/onion/mybatis-plus) | Onion Simple Architecture | Separately maintained validation variant with its own README and architecture vocabulary. |
 
 Unless a section explicitly says "cross-variant" or names the Onion branch, `application`, Port,
 Adapter, package, and dependency descriptions in this README refer to the current Hexagonal
-`main` branch.
+`hexagonal/mybatis-plus` branch.
 
 ## Project Structure
 
@@ -46,7 +47,7 @@ The root project is a Maven aggregator. Regular builds include the first three m
 `end-to-end-tests` is enabled only by the `e2e` profile so that ordinary module builds do not
 unconditionally start the complete container topology.
 
-## Architecture and Technology (`main`: Hexagonal)
+## Architecture and Technology (`hexagonal/mybatis-plus`: Hexagonal)
 
 - Java 25, Maven, Spring Boot and JFoundry (see `pom.xml` for dependency versions)
 - MyBatis-Plus, PostgreSQL 17, Flyway
@@ -419,7 +420,7 @@ or `FAILED`.
 ### Current Branch Assessment
 
 Within the selected Java 25, Spring Boot, MyBatis-Plus, PostgreSQL, Kafka, and Redis stack, this demo
-currently uses Hexagonal Architecture on `main`. This branch proves that the `domain-architecture`
+currently uses Hexagonal Architecture on `hexagonal/mybatis-plus`. This branch proves that the `domain-architecture`
 plugin and optional jfoundry support can guide an AI agent from business requirements and domain
 modeling through a Hexagonal architecture decision, domain implementation, a state machine for the
 claim lifecycle, a workflow engine for the reimbursement after approval, CQRS, command
@@ -427,10 +428,11 @@ idempotency, Outbox, Inbox, distributed locking, persistence, and end-to-end acc
 
 ### Cross-Variant Validation
 
-The separately maintained `onion-architecture` branch applies Onion Simple Architecture to the same
+The separately maintained `onion/mybatis-plus` branch applies Onion Simple Architecture to the same
 application without changing its business rules, database model, integration contracts, or
-acceptance scenarios. Together, the two branches validate two alternative architecture decisions;
-they are not two architecture styles active in the current `main` codebase.
+acceptance scenarios, and `hexagonal/jpa` keeps this Hexagonal structure with JPA instead of
+MyBatis-Plus. Together, the three branches validate two alternative architecture decisions and
+two persistence technologies; no branch mixes the two styles.
 
 This conclusion does not come from the scaffold structure. It comes from a real business path: HTTP
 commands enter an aggregate; a repeated create request is answered with its first claim; business
@@ -443,14 +445,13 @@ plus a database transaction protects the cross-aggregate monthly limit.
 - jfoundry uses Java 25 as its release baseline and passed its Java 25 CI test matrix.
 - Every plugin skill, the Codex plugin manifest, and the Claude marketplace metadata passed
   validation.
-- Both architecture variants passed their complete automated suites. The Hexagonal `main` branch
-  runs six container-based end-to-end scenarios; the Onion branch has the five it shares with
-  `main`, because command idempotency has landed on `main` only.
+- All three branches passed their complete automated suites, and each runs all six
+  container-based end-to-end scenarios.
 - Onion validation covers explicit Domain, Application, and Infrastructure rings, inward dependency
   rules, DDD repository conventions, and the existing targeted CQRS structure.
 - End-to-end coverage includes payment success, payment failure, duplicate delivery, concurrent
-  monthly-limit enforcement, over-limit rollback without an Outbox record, and on `main` the
-  idempotent creation of a claim.
+  monthly-limit enforcement, over-limit rollback without an Outbox record, and the idempotent
+  creation of a claim.
 - A separately started local environment also completed the entire path from HTTP approval to a
   `PAID` payment projection through real middleware.
 

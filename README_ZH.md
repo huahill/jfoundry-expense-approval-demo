@@ -8,9 +8,9 @@
 
 这是一个业务轻量、架构链路完整的 Demo，用于验证 AI Agent 能否借助
 [domain-architecture-skills](https://github.com/huahill/domain-architecture-skills) 插件和可选的 [jfoundry](https://github.com/huahill/jfoundry)，从完整需求出发完成领域建模、架构决策、
-实现与自动化验收。项目刻意不扩展组织、审批矩阵等复杂业务。当前 `main` 分支重点验证 DDD、
+实现与自动化验收。项目刻意不扩展组织、审批矩阵等复杂业务。当前 `hexagonal/mybatis-plus` 分支重点验证 DDD、
 Hexagonal Architecture、CQRS、命令幂等、Outbox、Inbox、Kafka、分布式锁和持久化能力能否正确组合；
-独立 Onion 分支复用相同业务与验收基线验证 Onion Simple，不改变 `main` 的架构风格。
+独立 Onion 分支复用相同业务与验收基线验证 Onion Simple，不改变 `hexagonal/mybatis-plus` 的架构风格。
 
 本项目明确使用 jfoundry，以验证插件的 `using-jfoundry` 落地阶段。
 **jfoundry 不是 `domain-architecture` 插件的必备条件**；不使用 jfoundry 的项目仍可独立使用
@@ -21,10 +21,11 @@ Hexagonal Architecture、CQRS、命令幂等、Outbox、Inbox、Kafka、分布�
 | 分支 | 架构风格 | 本 README 中的状态 |
 |------|----------|--------------------|
 | `hexagonal/mybatis-plus` | Hexagonal Architecture | 仓库默认分支上的当前实现；下文包结构和运行时说明均以此分支为准。 |
+| [`hexagonal/jpa`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/hexagonal/jpa) | Hexagonal Architecture | 结构相同，持久化由 MyBatis-Plus 换成 JPA，拥有自己的 README。 |
 | [`onion/mybatis-plus`](https://github.com/huahill/jfoundry-expense-approval-demo/tree/onion/mybatis-plus) | Onion Simple Architecture | 单独维护的验证变体，拥有自己的 README 和架构语义。 |
 
 除非某一节明确写明“跨变体”或直接点名 Onion 分支，本 README 中关于 `application`、Port、
-Adapter、包结构和依赖方向的说明都指当前 Hexagonal `main` 分支。
+Adapter、包结构和依赖方向的说明都指当前 Hexagonal `hexagonal/mybatis-plus` 分支。
 
 ## 项目结构
 
@@ -41,7 +42,7 @@ jfoundry-expense-approval-demo/
 根项目是 Maven 聚合工程。普通构建包含前三个模块；`end-to-end-tests` 只在 `e2e` profile
 中启用，避免日常模块构建无条件启动完整容器拓扑。
 
-## 架构与技术（`main`：Hexagonal）
+## 架构与技术（`hexagonal/mybatis-plus`：Hexagonal）
 
 - Java 25、Maven、Spring Boot 和 JFoundry（依赖版本见 `pom.xml`）
 - MyBatis-Plus、PostgreSQL 17、Flyway
@@ -373,16 +374,16 @@ curl --fail-with-body -i -X POST http://localhost:8080/api/claims \
 ### 当前分支判断
 
 在 Java 25、Spring Boot、MyBatis-Plus、PostgreSQL、Kafka 和 Redis 这一已选技术栈内，本 Demo
-当前在 `main` 使用 Hexagonal Architecture。本分支证明 `domain-architecture` 插件与可选的
+当前在 `hexagonal/mybatis-plus` 使用 Hexagonal Architecture。本分支证明 `domain-architecture` 插件与可选的
 jfoundry 可以支撑 AI Agent 从业务需求、领域建模和 Hexagonal 架构决策，一直完成领域实现、
 用状态机表达报销单生命周期、用工作流引擎承载审批之后的报销付款流程、CQRS、命令幂等、Outbox、Inbox、
 分布式锁、持久化和端到端验收。
 
 ### 跨变体验证
 
-单独维护的 `onion-architecture` 分支把同一个应用改为 Onion Simple Architecture，没有改变业务
-规则、数据库模型、集成契约或验收场景。两个分支共同验证两种可选的架构决策；它们不是同时存在于
-当前 `main` 代码中的两套架构风格。
+单独维护的 `onion/mybatis-plus` 分支把同一个应用改为 Onion Simple Architecture，没有改变业务
+规则、数据库模型、集成契约或验收场景；`hexagonal/jpa` 分支保持本分支的 Hexagonal 结构，只把
+MyBatis-Plus 换成 JPA。三个分支共同验证两种可选的架构决策和两种持久化技术；没有一个分支混用两种风格。
 
 这个结论不是由脚手架结构得出的，而是来自真实业务链路：HTTP 命令进入聚合，重复的创建请求得到第一张
 报销单，业务数据与 Outbox 在同一事务提交，Kafka 跨进程投递，两个消费者通过 Inbox 保证幂等，支付结果最终进入查询投影；
@@ -392,12 +393,10 @@ jfoundry 可以支撑 AI Agent 从业务需求、领域建模和 Hexagonal 架�
 
 - jfoundry 以 Java 25 作为发布基线，并已通过 Java 25 CI 测试矩阵。
 - `domain-architecture` 插件的全部 skill、Codex plugin manifest 和 Claude marketplace 通过校验。
-- 两个架构变体均通过各自的完整自动化测试。Hexagonal 的 `main` 分支运行 6 个容器 E2E 场景；
-  Onion 分支运行与 `main` 共用的 5 个，因为命令幂等目前只落在 `main` 上。
+- 三个分支均通过各自的完整自动化测试，每个分支都运行全部 6 个容器 E2E 场景。
 - Onion 验证覆盖显式 Domain、Application、Infrastructure Ring、向内依赖规则、DDD Repository
   约定和已有的按需 CQRS 结构。
-- E2E 覆盖支付成功、支付失败、重复投递、并发月度额度、超额回滚且不写 Outbox；`main` 上还包括
-  幂等地创建报销单。
+- E2E 覆盖支付成功、支付失败、重复投递、并发月度额度、超额回滚且不写 Outbox，以及幂等地创建报销单。
 - 独立启动两个应用和真实中间件后，HTTP 审批到支付状态 `PAID` 的完整链路再次通过。
 
 ### Demo 自身得到的修正
