@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -182,6 +183,34 @@ abstract class AbstractExpenseApprovalMessagingEndToEndTest {
         assertThat(approvalOutboxCount(overLimitClaim)).isZero();
     }
 
+    @Test
+    void claimCreationAnswersARepeatedKeyWithTheSameClaim() throws Exception {
+        String employeeId = "employee-idempotent-create";
+        String key = UUID.randomUUID().toString();
+
+        HttpResponse<String> first = createClaim(employeeId, "E2E idempotent expense", key);
+        assertThat(first.statusCode()).withFailMessage(first.body()).isEqualTo(201);
+        HttpResponse<String> replay = createClaim(employeeId, "E2E idempotent expense", key);
+        assertThat(replay.statusCode()).withFailMessage(replay.body()).isEqualTo(201);
+        assertThat(replay.headers().firstValue("Location"))
+                .isEqualTo(first.headers().firstValue("Location"));
+        String claimId = URI.create(first.headers().firstValue("Location").orElseThrow())
+                .getPath().replace("/api/claims/", "");
+        // The completed record keeps the first claim id, so the replay writes no second claim.
+        assertThat(queryString(EXPENSE_DATABASE,
+                "select result_payload from jfoundry_idempotency_record where idempotency_key = ?", key))
+                .isEqualTo(claimId);
+        assertThat(queryInt(EXPENSE_DATABASE,
+                "select count(*) from expense_claim where claimant_id = ? and title = ?",
+                employeeId, "E2E idempotent expense")).isEqualTo(1);
+
+        // The same key with a different title is a conflict, not a retry.
+        HttpResponse<String> conflict = createClaim(employeeId, "E2E different expense", key);
+        assertThat(conflict.statusCode()).withFailMessage(conflict.body()).isEqualTo(409);
+        assertThat(objectMapper.readTree(conflict.body()).path("code").asString())
+                .isEqualTo("idempotency.key-conflict");
+    }
+
     protected String createAndApproveClaim(String employeeId, BigDecimal amount) throws Exception {
         String claimId = createReadyForManagerApproval(employeeId, amount);
         assertStatus(send("POST", "/api/claims/" + claimId + "/manager-approval",
@@ -203,8 +232,7 @@ abstract class AbstractExpenseApprovalMessagingEndToEndTest {
     }
 
     private String createReadyForManagerApproval(String employeeId, BigDecimal amount) throws Exception {
-        HttpResponse<String> created = send("POST", "/api/claims", employeeId, "EMPLOYEE",
-                "{\"title\":\"E2E expense\"}");
+        HttpResponse<String> created = createClaim(employeeId, "E2E expense", UUID.randomUUID().toString());
         assertThat(created.statusCode()).isEqualTo(201);
         String claimId = URI.create(created.headers().firstValue("Location").orElseThrow())
                 .getPath().replace("/api/claims/", "");
@@ -220,6 +248,20 @@ abstract class AbstractExpenseApprovalMessagingEndToEndTest {
         assertStatus(send("POST", "/api/claims/" + claimId + "/submit",
                 employeeId, "EMPLOYEE", null), 204);
         return claimId;
+    }
+
+    private HttpResponse<String> createClaim(String employeeId, String title, String idempotencyKey)
+            throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(expenseBaseUri.resolve("/api/claims"))
+                .timeout(Duration.ofSeconds(10))
+                .header("X-User-Id", employeeId)
+                .header("X-User-Role", "EMPLOYEE")
+                .header("Idempotency-Key", idempotencyKey)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(
+                        objectMapper.createObjectNode().put("title", title))))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> approveByFinanceWhenReleased(

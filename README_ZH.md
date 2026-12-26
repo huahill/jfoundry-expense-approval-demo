@@ -9,7 +9,7 @@
 这是一个业务轻量、架构链路完整的 Demo，用于验证 AI Agent 能否借助
 [domain-architecture-skills](https://github.com/huahill/domain-architecture-skills) 插件和可选的 [jfoundry](https://github.com/huahill/jfoundry)，从完整需求出发完成领域建模、架构决策、
 实现与自动化验收。项目刻意不扩展组织、审批矩阵等复杂业务。当前 `main` 分支重点验证 DDD、
-Hexagonal Architecture、CQRS、Outbox、Inbox、Kafka、分布式锁和持久化能力能否正确组合；
+Hexagonal Architecture、CQRS、命令幂等、Outbox、Inbox、Kafka、分布式锁和持久化能力能否正确组合；
 独立 Onion 分支复用相同业务与验收基线验证 Onion Simple，不改变 `main` 的架构风格。
 
 本项目明确使用 jfoundry，以验证插件的 `using-jfoundry` 落地阶段。
@@ -101,6 +101,8 @@ DDD 规则。本分支选择 `adapter.in/out` 包约定；`adapter.primary/secon
 - `ClaimTransitions` 用一张转换表表达报销单的生命周期；聚合触发事件，并应用转换表返回的目标状态。
 - MyBatis-Plus 乐观锁保护单个聚合的并发修改。
 - Redis 锁串行化“员工 + 月份”维度的跨聚合额度判断。
+- 创建报销单是幂等的：请求携带 `Idempotency-Key`，jFoundry 的 `IdempotencyExecutor` 对重复的键
+  返回第一张报销单，不会再建一张。
 - Transactional Outbox 保证业务修改与待发布消息在同一数据库事务提交。
 - Inbox 以 `eventId + consumerName` 处理 Kafka 至少一次投递产生的重复消息。
 - Kafka 只承载版本化集成事件，不直接发布内部领域事件。
@@ -200,7 +202,8 @@ Demo 在两侧都处理了这种情况：结果提交之后才启动的步骤自
 恢复工作流。
 
 工作流 worker 运行在费用服务内，与 Outbox dispatcher 一样默认关闭。五张引擎表来自 jfoundry 的
-PostgreSQL 模板，由 `V3__workflow_and_reimbursement.sql` 安装。
+PostgreSQL 模板，由 `V3__workflow_and_reimbursement.sql` 安装。命令幂等记录表同样来自 jfoundry 的
+PostgreSQL 模板，由 `V4__idempotency.sql` 安装。
 
 ## 前置条件
 
@@ -242,18 +245,20 @@ mvn clean verify -Pe2e
 ```
 
 `e2e` profile 使用 Testcontainers 启动两个独立 PostgreSQL、Kafka、Redis 和两个 Spring Boot
-应用上下文，验证以下 5 个真实场景：
+应用上下文，验证以下 6 个真实场景：
 
 1. 最终审批后支付成功、投影为 `PAID`，并且报销付款工作流完成结算。
 2. 单笔金额超过支付上限后投影为 `FAILED`，报销付款工作流以 `FAILED` 结果完成结算。
 3. 重复投递同一个审批事件时，支付 Inbox 只处理一次。
 4. 同一员工同月两笔并发额度竞争时，只允许一笔最终批准。
 5. 月度额度超限时聚合状态回滚，且不写审批 Outbox。
+6. 用同一个 `Idempotency-Key` 创建两次报销单时返回第一张；同一个键配不同的标题则返回 `409`。
 
-模块测试独立于消息链路覆盖 jfoundry 的这两项能力。`ClaimTransitionsTest` 和 `ExpenseClaimTest`
+模块测试独立于消息链路，分别覆盖 jfoundry 的状态机、工作流引擎和命令幂等。`ClaimTransitionsTest` 和 `ExpenseClaimTest`
 通过聚合验证转换表。`ReimbursementWorkflowIntegrationTest` 在关闭 worker 的情况下
 对接引擎运行工作流，由每个用例决定步骤何时执行：正常的等待与 signal、等待建立前到达的结果、
-支付失败，以及超时导致工作流失败后由运维人员重启。
+支付失败，以及超时导致工作流失败后由运维人员重启。`ExpenseApprovalAcceptanceTest` 补上命令幂等的
+另一面：创建被拒绝时，幂等记录随之回滚，同一个键可以再次使用。
 
 Demo 不重复 jfoundry 已覆盖的 dispatcher 重试、恢复、清理和并发 claim 细节；这里验证的是
 框架能力能否在真实业务边界上正确组合。
@@ -344,6 +349,10 @@ X-User-Role: EMPLOYEE
 主管审批低金额报销后直接进入最终批准，高金额报销继续进入财务审批；最终批准会检查月度额度并
 异步发起支付。任何人不能审批自己的报销单。
 
+`POST /api/claims` 必须携带不超过 128 个字符的 `Idempotency-Key` 请求头。客户端为每一次创建意图生成一个键，
+重试同一个请求时沿用。同一个键配同一个标题，返回 `201` 和第一张报销单的 `Location`；
+同一个键配不同的标题，返回 `409`，问题码为 `idempotency.key-conflict`。
+
 创建报销单示例：
 
 ```bash
@@ -351,6 +360,7 @@ curl --fail-with-body -i -X POST http://localhost:8080/api/claims \
   -H 'Content-Type: application/json' \
   -H 'X-User-Id: employee-1' \
   -H 'X-User-Role: EMPLOYEE' \
+  -H "Idempotency-Key: $(uuidgen)" \
   -d '{"title":"客户拜访"}'
 ```
 
@@ -365,7 +375,7 @@ curl --fail-with-body -i -X POST http://localhost:8080/api/claims \
 在 Java 25、Spring Boot、MyBatis-Plus、PostgreSQL、Kafka 和 Redis 这一已选技术栈内，本 Demo
 当前在 `main` 使用 Hexagonal Architecture。本分支证明 `domain-architecture` 插件与可选的
 jfoundry 可以支撑 AI Agent 从业务需求、领域建模和 Hexagonal 架构决策，一直完成领域实现、
-用状态机表达报销单生命周期、用工作流引擎承载审批之后的报销付款流程、CQRS、Outbox、Inbox、
+用状态机表达报销单生命周期、用工作流引擎承载审批之后的报销付款流程、CQRS、命令幂等、Outbox、Inbox、
 分布式锁、持久化和端到端验收。
 
 ### 跨变体验证
@@ -374,18 +384,20 @@ jfoundry 可以支撑 AI Agent 从业务需求、领域建模和 Hexagonal 架�
 规则、数据库模型、集成契约或验收场景。两个分支共同验证两种可选的架构决策；它们不是同时存在于
 当前 `main` 代码中的两套架构风格。
 
-这个结论不是由脚手架结构得出的，而是来自真实业务链路：HTTP 命令进入聚合，业务数据与 Outbox
-在同一事务提交，Kafka 跨进程投递，两个消费者通过 Inbox 保证幂等，支付结果最终进入查询投影；
+这个结论不是由脚手架结构得出的，而是来自真实业务链路：HTTP 命令进入聚合，重复的创建请求得到第一张
+报销单，业务数据与 Outbox 在同一事务提交，Kafka 跨进程投递，两个消费者通过 Inbox 保证幂等，支付结果最终进入查询投影；
 跨聚合月度额度则由 Redis 锁与数据库事务共同保护。
 
 ### 跨变体验证证据
 
 - jfoundry 以 Java 25 作为发布基线，并已通过 Java 25 CI 测试矩阵。
 - `domain-architecture` 插件的全部 skill、Codex plugin manifest 和 Claude marketplace 通过校验。
-- 两个架构变体均通过同一套完整自动化测试，其中完整容器 E2E 为 `5/5`。
+- 两个架构变体均通过各自的完整自动化测试。Hexagonal 的 `main` 分支运行 6 个容器 E2E 场景；
+  Onion 分支运行与 `main` 共用的 5 个，因为命令幂等目前只落在 `main` 上。
 - Onion 验证覆盖显式 Domain、Application、Infrastructure Ring、向内依赖规则、DDD Repository
   约定和已有的按需 CQRS 结构。
-- E2E 覆盖支付成功、支付失败、重复投递、并发月度额度，以及超额回滚且不写 Outbox。
+- E2E 覆盖支付成功、支付失败、重复投递、并发月度额度、超额回滚且不写 Outbox；`main` 上还包括
+  幂等地创建报销单。
 - 独立启动两个应用和真实中间件后，HTTP 审批到支付状态 `PAID` 的完整链路再次通过。
 
 ### Demo 自身得到的修正

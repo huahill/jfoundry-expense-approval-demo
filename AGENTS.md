@@ -80,15 +80,20 @@ When adding code:
 - Every package that holds application-core code needs a `package-info.java` with `@Application`.
   Keep application services at seven constructor parameters or fewer, and split them by
   responsibility rather than with a parameter object.
+- A command that creates something takes an idempotency key. The caller supplies it (the web adapter
+  reads the `Idempotency-Key` header), and the handler runs the creation through
+  `IdempotencyExecutor.executeLocal`: a retry answers with the first result, and the idempotency
+  record commits or rolls back with the business write.
 - A new outbound need is a secondary port (`@SecondaryPort`) in `port.out`, with its adapter in the
   matching `adapter.out` package. A model that an inbound and an outbound port share lives in the
   capability's `view` package, including shared field types. Keep the port annotation on the
   interface. Also annotate a homogeneous `port.out` package to cover its port-specific records.
 - Runtime types (Spring, Jakarta, MyBatis-Plus, Kafka, Redisson, the workflow engine) belong in
-  adapters or in `boot`. jFoundry contracts such as `TransactionRunner`, `LockExecutor` and
-  `InboxTemplate` are runtime neutral.
+  adapters or in `boot`. jFoundry contracts such as `TransactionRunner`, `LockExecutor`,
+  `IdempotencyExecutor` and `InboxTemplate` are runtime neutral.
 - SQL is a Flyway migration in `expense-approval-service/src/main/resources/db/migration`. The
-  Outbox, Inbox and workflow tables are copied from jFoundry's templates, as `V2` and `V3` do.
+  Outbox, Inbox, workflow and idempotency tables are copied from jFoundry's templates, as `V2`, `V3`
+  and `V4` do.
 - A new Spring bean needs its native image hints; `NativeBindingHintsTest` and the native acceptance
   cover them.
 

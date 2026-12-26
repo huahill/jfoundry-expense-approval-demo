@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -102,9 +103,39 @@ class ExpenseApprovalAcceptanceTest extends PostgreSqlIntegrationTest {
                 .isEqualTo("statemachine.transition.undefined");
     }
 
+    @Test
+    void creatingAClaimIsIdempotentPerKey() throws Exception {
+        String user = "employee-idempotent";
+        String key = UUID.randomUUID().toString();
+
+        ResponseEntity<String> first = createClaim("Idempotent claim", user, "EMPLOYEE", key);
+        assertStatus(first, HttpStatus.CREATED);
+        ResponseEntity<String> replay = createClaim("Idempotent claim", user, "EMPLOYEE", key);
+        assertStatus(replay, HttpStatus.CREATED);
+        assertThat(replay.getHeaders().getLocation()).isEqualTo(first.getHeaders().getLocation());
+
+        // The same key with different input is not a retry and must not create a second claim.
+        ResponseEntity<String> conflict = createClaim("Another claim", user, "EMPLOYEE", key);
+        assertStatus(conflict, HttpStatus.CONFLICT);
+        assertThat(objectMapper.readTree(conflict.getBody()).path("code").asString())
+                .isEqualTo("idempotency.key-conflict");
+    }
+
+    @Test
+    void aRejectedCreationDoesNotReserveItsKey() {
+        String user = "employee-rejected";
+        String key = UUID.randomUUID().toString();
+
+        // A manager may not create a claim, so the whole command rolls back, its record included.
+        ResponseEntity<String> rejected = createClaim("Rejected claim", user, "MANAGER", key);
+        assertStatus(rejected, HttpStatus.BAD_REQUEST);
+
+        assertStatus(createClaim("Rejected claim", user, "EMPLOYEE", key), HttpStatus.CREATED);
+    }
+
     private String createAndSubmit(String suffix, String user, String amount) {
-        ResponseEntity<String> created = post(
-                "/api/claims", Map.of("title", "Claim " + suffix), user, "EMPLOYEE");
+        ResponseEntity<String> created = createClaim(
+                "Claim " + suffix, user, "EMPLOYEE", UUID.randomUUID().toString());
         assertStatus(created, HttpStatus.CREATED);
         URI location = created.getHeaders().getLocation();
         assertThat(location).isNotNull();
@@ -115,6 +146,16 @@ class ExpenseApprovalAcceptanceTest extends PostgreSqlIntegrationTest {
         assertStatus(post(path(id, "submit"), null, user, "EMPLOYEE"),
                 HttpStatus.NO_CONTENT);
         return id;
+    }
+
+    private ResponseEntity<String> createClaim(String title, String user, String role, String idempotencyKey) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("X-User-Id", user);
+        headers.set("X-User-Role", role);
+        headers.set("Idempotency-Key", idempotencyKey);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        return rest.exchange("/api/claims", HttpMethod.POST,
+                new HttpEntity<>(Map.of("title", title), headers), String.class);
     }
 
     private JsonNode detail(String id, String user, String role) throws Exception {
