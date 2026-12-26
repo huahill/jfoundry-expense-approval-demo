@@ -29,12 +29,25 @@
         <java.version>25</java.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <jfoundry.version>2.0.0</jfoundry.version>
+        <jfoundry.version>2.1.0-SNAPSHOT</jfoundry.version>
         <spring-boot.version>4.1.2</spring-boot.version>
         <springdoc.version>3.0.3</springdoc.version>
         <native-build-tools.version>1.1.6</native-build-tools.version>
         <maven-shared-utils.version>3.4.2</maven-shared-utils.version>
     </properties>
+
+    <repositories>
+        <repository>
+            <id>central-portal-snapshots</id>
+            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
 
     <dependencyManagement>
         <dependencies>
