@@ -198,7 +198,9 @@ PostgreSQL 模板，由 `V3__workflow_and_reimbursement.sql` 安装。
 - Maven 3.9+；已用 Maven 4.0.0-rc-7 验证
 - Docker 可用；容器测试会启动两个 PostgreSQL、Kafka 和 Redis
 
-Maven 按根 POM 中的 `jfoundry.version` 从 Maven Central 获取 `io.github.huahill:jfoundry-*`。
+jFoundry 的命令幂等能力尚未进入正式版本，因此根 POM 把 `io.github.huahill:jfoundry-*` 固定为快照版本，
+并声明 Maven Central 的快照仓库。等包含 `jfoundry-idempotency-core` 的正式版本发布后，
+把 `jfoundry.version` 改为该版本并删掉这个仓库声明。
 
 架构注解统一使用 `org.jmolecules.architecture.*`
 原生包，对应 jMolecules 制品的版本由 jfoundry 的 BOM 依赖链管理；架构规则来自

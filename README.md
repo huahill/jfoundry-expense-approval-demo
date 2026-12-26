@@ -224,7 +224,10 @@ dispatcher. The five engine tables come from the jfoundry PostgreSQL template an
 - Maven 3.9+; Maven 4.0.0-rc-7 is verified
 - Docker; container tests start two PostgreSQL instances, Kafka, and Redis
 
-Maven resolves `io.github.huahill:jfoundry-*` from Maven Central using `jfoundry.version` in the root POM.
+jFoundry's command idempotency is not part of a release yet, so the root POM pins a snapshot of
+`io.github.huahill:jfoundry-*` and declares Maven Central's snapshot repository. Move
+`jfoundry.version` to the next release, and drop that repository, once it contains
+`jfoundry-idempotency-core`.
 
 Architecture annotations use native `org.jmolecules.architecture.*` packages, with the matching
 jMolecules artifacts managed by the jfoundry BOM chain; the architecture rules come from

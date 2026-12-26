@@ -87,7 +87,8 @@ scripts/native-acceptance.sh -o             # Native Image build and native end-
 ```
 
 `mvn test` without `-pl` runs every module except `end-to-end-tests`. Maven resolves the
-framework version declared in the root POM from Maven Central.
+framework version declared in the root POM; while that version is a snapshot, it comes from the
+Central snapshot repository the root POM declares.
 
 The native build leaves AOT output in `target/classes`: class files named `*$$SpringCGLIB$$*`,
 `*__Bean*` and `*__ApplicationContextInitializer*`. The architecture test ignores them, but run
